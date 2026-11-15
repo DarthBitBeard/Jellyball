@@ -14,7 +14,8 @@ import re
 import time
 import urllib.parse
 from dataclasses import dataclass
-from typing import Dict, Optional, Tuple
+from datetime import datetime, timedelta, timezone
+from typing import Dict, List, Optional, Tuple
 
 import httpx
 
@@ -323,17 +324,93 @@ def _recording_channel(item: object) -> str:
     return match.group(1) if match else ""
 
 
-async def fetch_recording_channels(cfg: dict) -> Optional[set]:
-    """tvg-ids of the guide channels Jellyfin has a recording or series
-    recording set up on, or None when Jellyfin couldn't be asked (callers keep
-    what they knew). Series recordings set to "any channel" name no channel."""
+def _parse_jellyfin_time(value: object) -> Optional[datetime]:
+    """A Jellyfin date ("2026-11-21T04:00:00.0000000Z"), as aware UTC."""
+    if not isinstance(value, str) or not value:
+        return None
+    text = value.replace("Z", "+00:00")
+    if "." in text:
+        # Jellyfin writes 7 fractional digits; fromisoformat takes at most 6.
+        head, _, tail = text.partition(".")
+        digits = "".join(ch for ch in tail if ch.isdigit())
+        text = f"{head}.{digits[:6]}{tail[len(digits):]}"
+    try:
+        moment = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    return (moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)).astimezone(timezone.utc)
+
+
+def _padding(item: dict, key: str) -> timedelta:
+    try:
+        return timedelta(seconds=max(0, int(item.get(key) or 0)))
+    except (TypeError, ValueError):
+        return timedelta(0)
+
+
+# A recording whose times can't be read keeps its channel listed throughout.
+ALWAYS = (datetime.min.replace(tzinfo=timezone.utc), datetime.max.replace(tzinfo=timezone.utc))
+
+
+@dataclass(frozen=True)
+class Recordings:
+    """Jellyfin's recordings on our guide channels, by tvg-id.
+
+    windows: when each recording (timer) runs, pre- and post-padding included.
+    series: channels with a series recording, and its largest pre-padding.
+        Jellyfin turns a series recording into one timer per matching guide
+        programme, and only for channels it currently lists."""
+
+    windows: Dict[str, Tuple[Tuple[datetime, datetime], ...]]
+    series: Dict[str, timedelta]
+
+
+def _timer_window(item: dict) -> Tuple[datetime, datetime]:
+    start = _parse_jellyfin_time(item.get("StartDate"))
+    end = _parse_jellyfin_time(item.get("EndDate"))
+    if start is None or end is None:
+        return ALWAYS
+    return start - _padding(item, "PrePaddingSeconds"), end + _padding(item, "PostPaddingSeconds")
+
+
+def parse_recordings(timers: List[object], series_timers: List[object]) -> Recordings:
+    """Recordings from /LiveTv/Timers and /LiveTv/SeriesTimers items. A timer
+    names its channel by its programme id; one booked without a programme (a
+    manual or follow-on recording) only by Jellyfin's channel id, matched to
+    a tvg-id through the other timers on that channel. Series recordings set
+    to "any channel" name no channel."""
+    timers = [item for item in timers if isinstance(item, dict)]
+    series_timers = [item for item in series_timers if isinstance(item, dict) and not item.get("RecordAnyChannel")]
+    by_channel_id: Dict[str, str] = {}
+    for item in (*timers, *series_timers):
+        channel = _recording_channel(item)
+        if channel and item.get("ChannelId"):
+            by_channel_id.setdefault(str(item["ChannelId"]), channel)
+
+    windows: Dict[str, List[Tuple[datetime, datetime]]] = {}
+    for item in timers:
+        channel = _recording_channel(item) or by_channel_id.get(str(item.get("ChannelId") or ""), "")
+        if channel:
+            windows.setdefault(channel, []).append(_timer_window(item))
+    series: Dict[str, timedelta] = {}
+    for item in series_timers:
+        channel = _recording_channel(item)
+        if channel:
+            series[channel] = max(series.get(channel, timedelta(0)), _padding(item, "PrePaddingSeconds"))
+    return Recordings({channel: tuple(sorted(spans)) for channel, spans in windows.items()}, series)
+
+
+async def fetch_recordings(cfg: dict) -> Optional[Recordings]:
+    """The recordings and series recordings Jellyfin has set up on our guide
+    channels, or None when Jellyfin couldn't be asked (callers keep what they
+    knew)."""
     base = _validate_upstream_url(str(cfg.get("jellyfin_url") or ""), allow_private=True)
     api_key = str(cfg.get("jellyfin_api_key") or "").strip()
     if not base or not api_key or any(ch in api_key for ch in '"\\\r\n'):
         return None
     base = base.rstrip("/")
     base_key = urllib.parse.urlsplit(base).netloc.lower()
-    channels: set = set()
+    lists: List[List[object]] = []
     try:
         async with _make_client() as client:
             for path in ("/LiveTv/Timers", "/LiveTv/SeriesTimers"):
@@ -342,13 +419,8 @@ async def fetch_recording_channels(cfg: dict) -> Optional[set]:
                     return None
                 body = response.json()
                 items = body.get("Items") if isinstance(body, dict) else None
-                for item in items if isinstance(items, list) else []:
-                    if isinstance(item, dict) and item.get("RecordAnyChannel"):
-                        continue
-                    channel = _recording_channel(item)
-                    if channel:
-                        channels.add(channel)
+                lists.append(items if isinstance(items, list) else [])
     except (httpx.HTTPError, ValueError) as exc:
         LOGGER.debug("Could not read Jellyfin recordings: %s", exc)
         return None
-    return channels
+    return parse_recordings(*lists)

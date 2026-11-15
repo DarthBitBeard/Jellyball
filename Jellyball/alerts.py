@@ -15,7 +15,7 @@ from config import _log_failure, _validate_upstream_url, LOGGER
 from state import _spawn_background_task, is_multiview, stream_state
 from db import get_setting_async
 import catalog
-from jellyfin_client import RefreshResult, fetch_recording_channels, refresh_guide
+from jellyfin_client import RefreshResult, fetch_recordings, refresh_guide
 from network_safety import bounded_float
 from version import __version__
 
@@ -230,31 +230,33 @@ RECORDING_CHECK_INTERVAL = 300.0
 
 
 async def refresh_recording_channels() -> None:
-    """Remember which channels have a Jellyfin recording set up (they stay
-    listed). Unchanged when Jellyfin can't be reached."""
-    channels = await fetch_recording_channels(await get_jellyfin_config())
-    if channels is not None:
-        catalog.RECORDING_TVG_IDS = frozenset(channels)
+    """Remember Jellyfin's recordings, which keep their channels listed around
+    them (catalog.RECORDING_WINDOWS). Unchanged when Jellyfin can't be reached."""
+    recordings = await fetch_recordings(await get_jellyfin_config())
+    if recordings is not None:
+        catalog.RECORDING_WINDOWS = recordings.windows
+        catalog.SERIES_RECORDING_PADDING = recordings.series
 
 
 async def guide_listing_watch_loop() -> None:
     """Which channels Jellyfin should list changes without a scrape (a game is
     about to start, a game day begins, a game ends, a recording is set up);
-    refresh the guide when it does."""
+    refresh the guide when it does. Recordings are read first thing, before
+    the first automatic guide refresh (a minute after startup) could leave
+    their channels out."""
     last_recording_check = float("-inf")
     while True:
-        await asyncio.sleep(GUIDE_LISTING_CHECK_INTERVAL)
         try:
-            if catalog.LISTING_MODE == catalog.LISTING_ALL:
-                continue
-            if time.monotonic() - last_recording_check >= RECORDING_CHECK_INTERVAL:
-                last_recording_check = time.monotonic()
-                await refresh_recording_channels()
-            check_guide_listing()
+            if catalog.LISTING_MODE != catalog.LISTING_ALL:
+                if time.monotonic() - last_recording_check >= RECORDING_CHECK_INTERVAL:
+                    last_recording_check = time.monotonic()
+                    await refresh_recording_channels()
+                check_guide_listing()
         except asyncio.CancelledError:
             raise
         except Exception as exc:
             _log_failure("guide listing check", exc)
+        await asyncio.sleep(GUIDE_LISTING_CHECK_INTERVAL)
 
 
 def check_guide_listing() -> None:

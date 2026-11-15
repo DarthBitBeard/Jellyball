@@ -300,9 +300,10 @@ SHOW_OFFSEASON_CHANNELS = False
 # Which team channels Jellyfin lists (Settings tab). "all": every channel.
 # "game_day": from the local day of the next game until it is over. "around":
 # from LISTING_LEAD_MINUTES before the start (sooner if a stream turns up)
-# until the game is over and its stream has stopped. Channels being watched or
-# with a Jellyfin recording set up are always listed. The list changes over
-# time, so alerts.guide_listing_watch_loop refreshes Jellyfin's guide.
+# until the game is over and its stream has stopped. Channels being watched are
+# always listed, and channels with a Jellyfin recording around it (see
+# RECORDING_LEAD). The list changes over time, so
+# alerts.guide_listing_watch_loop refreshes Jellyfin's guide.
 LISTING_ALL = "all"
 LISTING_GAME_DAY = "game_day"
 LISTING_AROUND = "around"
@@ -314,9 +315,21 @@ LISTING_LEAD_MINUTES = 30
 # the channel listed (overtime, a late finish) for at most this long, unless
 # someone is watching.
 LISTING_OVERRUN = timedelta(hours=2)
-# tvg-ids of channels with a Jellyfin recording or series recording, kept
-# listed so the recording can still happen (alerts.refresh_recording_channels).
-RECORDING_TVG_IDS: frozenset = frozenset()
+# Jellyfin's recordings (alerts.refresh_recording_channels), by tvg-id. Jellyfin
+# drops a channel that leaves the playlist at its next guide refresh, with its
+# programmes, and cancels the upcoming recordings a series recording booked on
+# them; it books them again once the channel and its programmes are back. So a
+# channel with a recording is listed from RECORDING_LEAD before the recording
+# starts (pre-padding included) until it stops (post-padding included), and a
+# channel with a series recording from RECORDING_LEAD plus that pre-padding
+# before each of its own events: time for a guide refresh to bring the
+# recording back before it starts. Between recordings the channel follows
+# LISTING_MODE like any other.
+RECORDING_LEAD = timedelta(hours=1)
+# tvg-id -> ((start, stop), ...) of each recording, padding included.
+RECORDING_WINDOWS: Dict[str, Tuple[Tuple[datetime, datetime], ...]] = {}
+# tvg-id -> largest pre-padding of a series recording on that channel.
+SERIES_RECORDING_PADDING: Dict[str, timedelta] = {}
 
 
 def _never_watched(team_id: str) -> bool:
@@ -376,11 +389,11 @@ def _channel_has_game_today(data: dict, now: Optional[datetime] = None) -> bool:
     return _local_date(start) <= _local_date(current)
 
 
-def _channel_around_game(data: dict, now: Optional[datetime] = None) -> bool:
-    """The "around the game" rule: listed from LISTING_LEAD_MINUTES before the
-    start, or as soon as a stream is found (searching starts STREAM_LEAD_TIME
-    before), until the scheduled end; after that only while the stream still
-    plays, for at most LISTING_OVERRUN."""
+def _channel_around_game(data: dict, now: Optional[datetime] = None, lead: Optional[timedelta] = None) -> bool:
+    """The "around the game" rule: listed from LISTING_LEAD_MINUTES (or `lead`,
+    when longer) before the start, or as soon as a stream is found (searching
+    starts STREAM_LEAD_TIME before), until the scheduled end; after that only
+    while the stream still plays, for at most LISTING_OVERRUN."""
     if data.get("schedule_status") == "no_event" and data.get("type") != "multiview" and not _channel_is_always_live(data):
         return False
     window = _listing_schedule(data)
@@ -389,9 +402,10 @@ def _channel_around_game(data: dict, now: Optional[datetime] = None) -> bool:
     start, stop = window
     current = now or datetime.now(timezone.utc)
     healthy = bool(data.get("is_healthy"))
-    if current < start - max(timedelta(minutes=LISTING_LEAD_MINUTES), STREAM_LEAD_TIME):
+    lead = max(timedelta(minutes=LISTING_LEAD_MINUTES), lead or timedelta(0))
+    if current < start - max(lead, STREAM_LEAD_TIME):
         return False
-    if current < start - timedelta(minutes=LISTING_LEAD_MINUTES):
+    if current < start - lead:
         return healthy  # pregame stream already up
     if current <= stop:
         return True
@@ -406,13 +420,23 @@ def _channel_in_guide(data: dict) -> bool:
     return SHOW_OFFSEASON_CHANNELS or not _channel_is_off_season(data)
 
 
+def _channel_recording_due(tvg_id: str, data: dict, now: Optional[datetime] = None) -> bool:
+    """A Jellyfin recording on this channel is under RECORDING_LEAD away or
+    running (see RECORDING_WINDOWS)."""
+    current = now or datetime.now(timezone.utc)
+    if any(start <= current + RECORDING_LEAD and current <= stop for start, stop in RECORDING_WINDOWS.get(tvg_id, ())):
+        return True
+    padding = SERIES_RECORDING_PADDING.get(tvg_id)
+    return padding is not None and _channel_around_game(data, current, lead=padding + RECORDING_LEAD)
+
+
 def _channel_listed(data: dict, now: Optional[datetime] = None, team_id: str = "") -> bool:
     """Whether a channel appears in the M3U playlist (Jellyfin's channel list)."""
     if _channel_is_off_season(data):
         return SHOW_OFFSEASON_CHANNELS
     if LISTING_MODE == LISTING_ALL:
         return True
-    if team_id and (IS_WATCHED(team_id) or _channel_tvg_id(team_id, data) in RECORDING_TVG_IDS):
+    if team_id and (IS_WATCHED(team_id) or _channel_recording_due(_channel_tvg_id(team_id, data), data, now)):
         return True
     if LISTING_MODE == LISTING_GAME_DAY:
         return _channel_has_game_today(data, now)

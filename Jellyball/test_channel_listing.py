@@ -1,13 +1,14 @@
 """Which team channels Jellyfin's channel list shows (Settings > Channels Between Games):
-always, on game day, or around the game; watched channels and channels with
-a Jellyfin recording always stay listed; and Jellyfin's guide is refreshed as
-the list changes."""
+always, on game day, or around the game; watched channels always stay listed,
+channels with a Jellyfin recording around it; and Jellyfin's guide is
+refreshed as the list changes."""
 
 import asyncio
 import json
 import time
 import unittest
 from datetime import datetime, timedelta, timezone
+from typing import Optional
 from unittest.mock import AsyncMock, Mock, patch
 
 import httpx
@@ -121,18 +122,17 @@ class OverrideTests(unittest.TestCase):
         with _mode(LISTING_ALL):
             self.assertTrue(_channel_listed(self.later, NOW, team_id="nba_lal"))
 
-    def test_watched_or_recorded_channels_stay_listed(self):
+    def test_watched_channels_stay_listed(self):
         for mode in (LISTING_GAME_DAY, LISTING_AROUND):
             with self.subTest(mode), _mode(mode):
                 self.assertFalse(_channel_listed(self.later, NOW, team_id="nba_lal"))
                 with patch.object(catalog, "IS_WATCHED", lambda team_id: team_id == "nba_lal"):
                     self.assertTrue(_channel_listed(self.later, NOW, team_id="nba_lal"))
-                with patch.object(catalog, "RECORDING_TVG_IDS", frozenset({"nba.lal"})):
-                    self.assertTrue(_channel_listed(self.later, NOW, team_id="nba_lal"))
 
     def test_off_season_follows_its_own_setting(self):
         off_season = {"category": "nfl", "schedule_status": "off_season"}
-        with _mode(LISTING_AROUND), patch.object(catalog, "RECORDING_TVG_IDS", frozenset({"nfl_buf"})):
+        with _mode(LISTING_AROUND), \
+                patch.object(catalog, "RECORDING_WINDOWS", {"nfl_buf": (jellyfin_client.ALWAYS,)}):
             with patch.object(catalog, "SHOW_OFFSEASON_CHANNELS", False):
                 self.assertFalse(_channel_listed(off_season, NOW, team_id="nfl_buf"))
             with patch.object(catalog, "SHOW_OFFSEASON_CHANNELS", True):
@@ -144,6 +144,64 @@ class OverrideTests(unittest.TestCase):
         self.assertEqual(catalog.parse_listing_lead("60"), 60)
         self.assertEqual(catalog.parse_listing_lead("45"), 30)
         self.assertEqual(catalog.parse_listing_lead(None), 30)
+
+
+def _recordings(windows=None, series=None):
+    return patch.multiple(catalog, RECORDING_WINDOWS=windows or {}, SERIES_RECORDING_PADDING=series or {})
+
+
+class RecordingTests(unittest.TestCase):
+    """A channel with a Jellyfin recording is listed around the recording, not
+    all the time: a series recording (an F1 channel's "F1 Qualifying") would
+    otherwise keep it listed all season."""
+
+    # A Formula 1 qualifying session, Saturday 04:00 UTC, an hour long; the
+    # channel's next event. Jellyfin records it with 5 minutes' pre-padding
+    # and 15 minutes' post-padding.
+    QUALI = datetime(2026, 11, 21, 4, 0, tzinfo=timezone.utc)
+    F1 = _game(QUALI, hours=1, category="f1")
+    PADDED = (QUALI - timedelta(minutes=5), QUALI + timedelta(minutes=75))
+
+    def _listed(self, at: datetime, mode: str = LISTING_AROUND, data: Optional[dict] = None, **recordings) -> bool:
+        with _mode(mode), _recordings(**recordings):
+            return _channel_listed(data or self.F1, at, team_id="series_f1")
+
+    def test_a_recording_days_away_does_not_keep_the_channel_listed(self):
+        for mode in (LISTING_GAME_DAY, LISTING_AROUND):
+            with self.subTest(mode):
+                self.assertFalse(self._listed(NOW, mode, windows={"series_f1": (self.PADDED,)},
+                                              series={"series_f1": timedelta(minutes=5)}))
+
+    def test_listed_from_an_hour_before_the_recording_until_it_stops(self):
+        windows = {"series_f1": (self.PADDED,)}
+        self.assertFalse(self._listed(self.QUALI - timedelta(minutes=66), windows=windows))
+        self.assertTrue(self._listed(self.QUALI - timedelta(minutes=65), windows=windows))
+        # Past the session's end, through the post-padding, without a stream.
+        self.assertTrue(self._listed(self.QUALI + timedelta(minutes=75), windows=windows))
+        self.assertFalse(self._listed(self.QUALI + timedelta(minutes=76), windows=windows))
+
+    def test_a_recording_of_another_event_lists_the_channel_around_it(self):
+        # A recording booked for a time that isn't the channel's next event
+        # (a manual recording, a follow-on recording).
+        follow_on = (self.QUALI - timedelta(days=2), self.QUALI - timedelta(days=2) + timedelta(minutes=30))
+        self.assertTrue(self._listed(follow_on[0] + timedelta(minutes=10), windows={"series_f1": (follow_on,)}))
+        self.assertFalse(self._listed(follow_on[1] + timedelta(minutes=1), windows={"series_f1": (follow_on,)}))
+
+    def test_a_series_recording_lists_its_channel_early_enough_to_book_again(self):
+        # Jellyfin cancels the series' upcoming recordings while the channel
+        # is not listed: the channel comes back an hour plus the pre-padding
+        # before each of its events, even with no recording known.
+        series = {"series_f1": timedelta(minutes=5)}
+        self.assertFalse(self._listed(self.QUALI - timedelta(minutes=66), series=series))
+        self.assertTrue(self._listed(self.QUALI - timedelta(minutes=65), series=series))
+        self.assertTrue(self._listed(self.QUALI + timedelta(minutes=30), series=series))
+        self.assertTrue(self._listed(self.QUALI - timedelta(minutes=65), LISTING_GAME_DAY, series=series))
+        # Other channels keep the usual lead.
+        self.assertFalse(self._listed(self.QUALI - timedelta(minutes=65)))
+        self.assertTrue(self._listed(self.QUALI - timedelta(minutes=30)))
+
+    def test_a_recording_with_unreadable_times_keeps_the_channel_listed(self):
+        self.assertTrue(self._listed(NOW, windows={"series_f1": (jellyfin_client.ALWAYS,)}))
 
 
 class _StateTest(unittest.TestCase):
@@ -231,16 +289,27 @@ class GuideRefreshTests(_StateTest, unittest.IsolatedAsyncioTestCase):
         delay = debounced.call_args.args[0]
         self.assertGreater(delay, 400)
 
-    async def test_recording_channels_are_remembered(self):
+    async def test_recordings_are_remembered(self):
+        found = jellyfin_client.Recordings({"series_f1": (jellyfin_client.ALWAYS,)}, {"series_f1": timedelta(minutes=5)})
         with patch.object(alerts, "get_jellyfin_config", AsyncMock(return_value={})), \
-                patch.object(catalog, "RECORDING_TVG_IDS", frozenset({"keep"})):
-            with patch.object(alerts, "fetch_recording_channels", AsyncMock(return_value={"series_f1"})):
+                _recordings({"keep": (jellyfin_client.ALWAYS,)}, {"keep": timedelta(0)}):
+            with patch.object(alerts, "fetch_recordings", AsyncMock(return_value=found)):
                 await alerts.refresh_recording_channels()
-                self.assertEqual(catalog.RECORDING_TVG_IDS, frozenset({"series_f1"}))
+                self.assertEqual((catalog.RECORDING_WINDOWS, catalog.SERIES_RECORDING_PADDING), (found.windows, found.series))
             # Jellyfin unreachable: keep what we knew.
-            with patch.object(alerts, "fetch_recording_channels", AsyncMock(return_value=None)):
+            with patch.object(alerts, "fetch_recordings", AsyncMock(return_value=None)):
                 await alerts.refresh_recording_channels()
-                self.assertEqual(catalog.RECORDING_TVG_IDS, frozenset({"series_f1"}))
+                self.assertEqual((catalog.RECORDING_WINDOWS, catalog.SERIES_RECORDING_PADDING), (found.windows, found.series))
+
+    async def test_recordings_are_read_before_the_first_guide_refresh(self):
+        stop = asyncio.CancelledError()
+        refresh = AsyncMock()
+        with _mode(LISTING_AROUND), patch.object(alerts, "refresh_recording_channels", refresh), \
+                patch.object(alerts, "check_guide_listing"), \
+                patch.object(alerts.asyncio, "sleep", AsyncMock(side_effect=stop)):
+            with self.assertRaises(asyncio.CancelledError):
+                await alerts.guide_listing_watch_loop()
+        refresh.assert_awaited_once()
 
 
 class JellyfinRecordingsTests(unittest.IsolatedAsyncioTestCase):
@@ -251,14 +320,28 @@ class JellyfinRecordingsTests(unittest.IsolatedAsyncioTestCase):
             return httpx.AsyncClient(transport=httpx.MockTransport(handler))
 
         with patch.object(jellyfin_client, "_make_client", make_client):
-            return await jellyfin_client.fetch_recording_channels(self.CFG)
+            return await jellyfin_client.fetch_recordings(self.CFG)
 
-    async def test_channels_with_recordings_or_series_recordings(self):
-        program = "{}_2026-11-07T18:00:00.0000000+00:00_m3u_6e2a6318"
+    async def test_recordings_and_series_recordings_by_channel(self):
+        program = "{}_2026-11-21T04:00:00.0000000+00:00_m3u_6e2a6318"
+        timer = {
+            "ChannelId": "f1chan", "ExternalProgramId": program.format("series_f1"), "Name": "F1 Qualifying",
+            "StartDate": "2026-11-21T04:00:00.0000000Z", "EndDate": "2026-11-21T05:00:00.0000000Z",
+            "PrePaddingSeconds": 300, "PostPaddingSeconds": 900,
+        }
         bodies = {
-            "/LiveTv/Timers": {"Items": [{"ExternalProgramId": program.format("nba_lal")}]},
+            "/LiveTv/Timers": {"Items": [
+                timer,
+                # Booked without a programme: named only by Jellyfin's channel id.
+                {"ChannelId": "f1chan", "Name": "F1 Qualifying (follow-on)",
+                 "StartDate": "2026-11-21T05:14:00.0000000Z", "EndDate": "2026-11-21T05:44:00.0000000Z"},
+                {"ChannelId": "lakers", "ExternalProgramId": program.format("nba_lal"), "StartDate": "soon"},
+                {"ChannelId": "unknown", "Name": "Manual"},
+                "junk",
+            ]},
             "/LiveTv/SeriesTimers": {"Items": [
-                {"Name": "F1 Qualifying", "ExternalProgramId": program.format("series_f1")},
+                {"Name": "F1 Qualifying", "ChannelId": "f1chan", "ExternalProgramId": program.format("series_f1"),
+                 "PrePaddingSeconds": 300},
                 {"Name": "Anything", "RecordAnyChannel": True, "ExternalProgramId": program.format("espn")},
                 {"Name": "Odd", "ExternalProgramId": "no-date-here"},
                 "junk",
@@ -270,13 +353,23 @@ class JellyfinRecordingsTests(unittest.IsolatedAsyncioTestCase):
             seen_auth.append(request.headers.get("Authorization", ""))
             return httpx.Response(200, text=json.dumps(bodies[request.url.path]))
 
-        self.assertEqual(await self._fetch(handler), {"nba_lal", "series_f1"})
+        recordings = await self._fetch(handler)
         self.assertIn('Token="k"', seen_auth[0])
+        utc = timezone.utc
+        self.assertEqual(recordings.windows, {
+            "series_f1": (
+                (datetime(2026, 11, 21, 3, 55, tzinfo=utc), datetime(2026, 11, 21, 5, 15, tzinfo=utc)),
+                (datetime(2026, 11, 21, 5, 14, tzinfo=utc), datetime(2026, 11, 21, 5, 44, tzinfo=utc)),
+            ),
+            # Times it can't read: listed throughout.
+            "nba_lal": (jellyfin_client.ALWAYS,),
+        })
+        self.assertEqual(recordings.series, {"series_f1": timedelta(minutes=5)})
 
     async def test_none_when_jellyfin_cannot_be_asked(self):
         self.assertIsNone(await self._fetch(lambda request: httpx.Response(401)))
         self.assertIsNone(await self._fetch(lambda request: httpx.Response(200, text="<html>")))
-        self.assertIsNone(await jellyfin_client.fetch_recording_channels({"jellyfin_url": "", "jellyfin_api_key": ""}))
+        self.assertIsNone(await jellyfin_client.fetch_recordings({"jellyfin_url": "", "jellyfin_api_key": ""}))
 
 
 class SettingTests(unittest.TestCase):

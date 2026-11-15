@@ -57,9 +57,13 @@ What the code does:
   again once.
 * With **Channels Between Games** set to list a channel only on or around game
   days, it also reads `/LiveTv/Timers` and `/LiveTv/SeriesTimers` with the
-  same key, so a channel with a recording or series recording set up in
-  Jellyfin stays listed. Series recordings set to "any channel" name no
-  channel and are ignored. If Jellyfin cannot be asked, the last known set is
+  same key, so a channel with a recording set up in Jellyfin is listed from
+  an hour before the recording until it stops (padding included), and a
+  channel with a series recording from an hour plus its pre-padding before
+  each of its events. Jellyfin drops a channel that leaves the playlist and
+  cancels the upcoming recordings its series recordings booked there; it
+  books them again when the channel returns. Series recordings set to "any
+  channel" name no channel and are ignored. If Jellyfin cannot be asked, the last known set is
   kept. Checked every five minutes; the API key created above has the access this needs.
 * It never follows redirects (the API key must not travel to another host) and
   never logs the key. A repeating failure is logged at most once an hour.
