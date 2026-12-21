@@ -1,0 +1,251 @@
+{
+ "league": "uel",
+ "source": "Team ids and names: ESPN site API soccer/uefa.europa/teams, captured 2026-12-21.",
+ "teams": [
+  {
+   "id": "85",
+   "name": "Celta Vigo",
+   "aliases": [
+    "Celta",
+    "RC Celta"
+   ]
+  },
+  {
+   "id": "89",
+   "name": "Real Sociedad",
+   "aliases": []
+  },
+  {
+   "id": "103",
+   "name": "AC Milan",
+   "aliases": [
+    "Milan"
+   ]
+  },
+  {
+   "id": "111",
+   "name": "Juventus",
+   "aliases": [
+    "Juve"
+   ]
+  },
+  {
+   "id": "131",
+   "name": "Bayer Leverkusen",
+   "aliases": [
+    "Leverkusen",
+    "Bayer 04 Leverkusen"
+   ]
+  },
+  {
+   "id": "140",
+   "name": "AZ Alkmaar",
+   "aliases": []
+  },
+  {
+   "id": "147",
+   "name": "NEC Nijmegen",
+   "aliases": [
+    "NEC"
+   ]
+  },
+  {
+   "id": "167",
+   "name": "Lyon",
+   "aliases": [
+    "Olympique Lyonnais",
+    "Olympique Lyon"
+   ]
+  },
+  {
+   "id": "169",
+   "name": "Stade Rennais",
+   "aliases": [
+    "Rennes",
+    "Stade Rennes"
+   ]
+  },
+  {
+   "id": "176",
+   "name": "Marseille",
+   "aliases": [
+    "Olympique de Marseille",
+    "Olympique Marseille"
+   ]
+  },
+  {
+   "id": "256",
+   "name": "Celtic",
+   "aliases": []
+  },
+  {
+   "id": "349",
+   "name": "AFC Bournemouth",
+   "aliases": [
+    "Bournemouth"
+   ]
+  },
+  {
+   "id": "366",
+   "name": "Sunderland",
+   "aliases": []
+  },
+  {
+   "id": "384",
+   "name": "Crystal Palace",
+   "aliases": [
+    "C Palace"
+   ]
+  },
+  {
+   "id": "433",
+   "name": "Sparta Prague",
+   "aliases": [
+    "Sparta Praha",
+    "AC Sparta Praha"
+   ]
+  },
+  {
+   "id": "435",
+   "name": "Olympiacos",
+   "aliases": [
+    "Olympiakos"
+   ]
+  },
+  {
+   "id": "441",
+   "name": "Anderlecht",
+   "aliases": [
+    "RSC Anderlecht"
+   ]
+  },
+  {
+   "id": "490",
+   "name": "Levski Sofia",
+   "aliases": []
+  },
+  {
+   "id": "597",
+   "name": "Dinamo Zagreb",
+   "aliases": [
+    "GNK Dinamo Zagreb"
+   ]
+  },
+  {
+   "id": "617",
+   "name": "Omonia Nicosia",
+   "aliases": [
+    "Omonia"
+   ]
+  },
+  {
+   "id": "622",
+   "name": "Ferencvaros",
+   "aliases": [
+    "Ferencvarosi TC"
+   ]
+  },
+  {
+   "id": "987",
+   "name": "Lillestrom",
+   "aliases": [
+    "Lillestrom SK"
+   ]
+  },
+  {
+   "id": "1010",
+   "name": "OFI Crete",
+   "aliases": []
+  },
+  {
+   "id": "1895",
+   "name": "Besiktas",
+   "aliases": []
+  },
+  {
+   "id": "1929",
+   "name": "Benfica",
+   "aliases": [
+    "SL Benfica"
+   ]
+  },
+  {
+   "id": "2790",
+   "name": "RB Salzburg",
+   "aliases": [
+    "Red Bull Salzburg",
+    "Salzburg"
+   ]
+  },
+  {
+   "id": "2990",
+   "name": "Lech Poznan",
+   "aliases": []
+  },
+  {
+   "id": "3362",
+   "name": "NK Celje",
+   "aliases": [
+    "Celje"
+   ]
+  },
+  {
+   "id": "3746",
+   "name": "SK Sturm Graz",
+   "aliases": [
+    "Sturm Graz"
+   ]
+  },
+  {
+   "id": "5807",
+   "name": "Union St.-Gilloise",
+   "aliases": [
+    "Union SG",
+    "Union Saint-Gilloise",
+    "Royale Union Saint-Gilloise"
+   ]
+  },
+  {
+   "id": "7911",
+   "name": "TSG Hoffenheim",
+   "aliases": [
+    "Hoffenheim",
+    "1899 Hoffenheim"
+   ]
+  },
+  {
+   "id": "11505",
+   "name": "Jagiellonia Bialystok",
+   "aliases": [
+    "Jagiellonia"
+   ]
+  },
+  {
+   "id": "11706",
+   "name": "Viktoria Plzen",
+   "aliases": [
+    "Viktoria Plzeň",
+    "FC Viktoria Plzen",
+    "Plzen"
+   ]
+  },
+  {
+   "id": "13083",
+   "name": "Hapoel Be'er",
+   "aliases": [
+    "Hapoel Beer Sheva",
+    "Hapoel Be'er Sheva"
+   ]
+  },
+  {
+   "id": "20024",
+   "name": "Ararat-Armenia",
+   "aliases": []
+  },
+  {
+   "id": "21615",
+   "name": "Torreense",
+   "aliases": []
+  }
+ ]
+}

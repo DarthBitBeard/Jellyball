@@ -1,0 +1,131 @@
+{
+ "league": "seriea",
+ "source": "Team ids and names: ESPN site API soccer/ita.1/teams, captured 2026-12-21.",
+ "teams": [
+  {
+   "id": "103",
+   "name": "AC Milan",
+   "aliases": [
+    "Milan"
+   ]
+  },
+  {
+   "id": "104",
+   "name": "AS Roma",
+   "aliases": [
+    "Roma"
+   ]
+  },
+  {
+   "id": "105",
+   "name": "Atalanta",
+   "aliases": []
+  },
+  {
+   "id": "107",
+   "name": "Bologna",
+   "aliases": []
+  },
+  {
+   "id": "109",
+   "name": "Fiorentina",
+   "aliases": [
+    "ACF Fiorentina"
+   ]
+  },
+  {
+   "id": "110",
+   "name": "Internazionale",
+   "aliases": [
+    "Inter Milan",
+    "Inter"
+   ]
+  },
+  {
+   "id": "111",
+   "name": "Juventus",
+   "aliases": [
+    "Juve"
+   ]
+  },
+  {
+   "id": "112",
+   "name": "Lazio",
+   "aliases": [
+    "SS Lazio"
+   ]
+  },
+  {
+   "id": "113",
+   "name": "Lecce",
+   "aliases": []
+  },
+  {
+   "id": "114",
+   "name": "Napoli",
+   "aliases": [
+    "SSC Napoli"
+   ]
+  },
+  {
+   "id": "115",
+   "name": "Parma",
+   "aliases": []
+  },
+  {
+   "id": "118",
+   "name": "Udinese",
+   "aliases": []
+  },
+  {
+   "id": "239",
+   "name": "Torino",
+   "aliases": [
+    "Torino FC"
+   ]
+  },
+  {
+   "id": "2572",
+   "name": "Como",
+   "aliases": [
+    "Como 1907"
+   ]
+  },
+  {
+   "id": "2925",
+   "name": "Cagliari",
+   "aliases": []
+  },
+  {
+   "id": "3263",
+   "name": "Genoa",
+   "aliases": [
+    "Genoa CFC"
+   ]
+  },
+  {
+   "id": "3997",
+   "name": "Sassuolo",
+   "aliases": [
+    "US Sassuolo"
+   ]
+  },
+  {
+   "id": "4007",
+   "name": "Monza",
+   "aliases": []
+  },
+  {
+   "id": "4057",
+   "name": "Frosinone",
+   "aliases": []
+  },
+  {
+   "id": "17530",
+   "name": "Venezia",
+   "aliases": [
+    "Venezia FC"
+   ]
+  }
+ ]
+}

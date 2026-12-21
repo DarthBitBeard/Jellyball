@@ -1,0 +1,249 @@
+{
+ "league": "uecl",
+ "source": "Team ids and names: ESPN site API soccer/uefa.europa.conf/teams, captured 2026-12-21.",
+ "teams": [
+  {
+   "id": "105",
+   "name": "Atalanta",
+   "aliases": []
+  },
+  {
+   "id": "126",
+   "name": "SC Freiburg",
+   "aliases": [
+    "Freiburg"
+   ]
+  },
+  {
+   "id": "139",
+   "name": "Ajax Amsterdam",
+   "aliases": [
+    "Ajax"
+   ]
+  },
+  {
+   "id": "152",
+   "name": "FC Twente",
+   "aliases": [
+    "Twente"
+   ]
+  },
+  {
+   "id": "174",
+   "name": "AS Monaco",
+   "aliases": [
+    "Monaco"
+   ]
+  },
+  {
+   "id": "262",
+   "name": "Heart of Midlothian",
+   "aliases": [
+    "Hearts"
+   ]
+  },
+  {
+   "id": "331",
+   "name": "Brighton & Hove Albion",
+   "aliases": [
+    "Brighton",
+    "Brighton and Hove Albion"
+   ]
+  },
+  {
+   "id": "443",
+   "name": "Panathinaikos",
+   "aliases": []
+  },
+  {
+   "id": "489",
+   "name": "Hajduk Split",
+   "aliases": []
+  },
+  {
+   "id": "572",
+   "name": "FC Midtjylland",
+   "aliases": [
+    "Midtjylland"
+   ]
+  },
+  {
+   "id": "620",
+   "name": "SK Brann",
+   "aliases": [
+    "Brann"
+   ]
+  },
+  {
+   "id": "909",
+   "name": "F.C. København",
+   "aliases": [
+    "København",
+    "FC Copenhagen",
+    "Copenhagen",
+    "FC Kobenhavn",
+    "Kobenhavn"
+   ]
+  },
+  {
+   "id": "936",
+   "name": "Sint-Truidense",
+   "aliases": [
+    "Sint-Truiden"
+   ]
+  },
+  {
+   "id": "997",
+   "name": "Trabzonspor",
+   "aliases": []
+  },
+  {
+   "id": "2290",
+   "name": "Red Star Belgrade",
+   "aliases": [
+    "Red Star",
+    "Crvena Zvezda"
+   ]
+  },
+  {
+   "id": "2528",
+   "name": "Kairat Almaty",
+   "aliases": [
+    "Kairat"
+   ]
+  },
+  {
+   "id": "2922",
+   "name": "Getafe",
+   "aliases": [
+    "Getafe CF"
+   ]
+  },
+  {
+   "id": "2994",
+   "name": "Braga",
+   "aliases": [
+    "SC Braga",
+    "Sporting Braga"
+   ]
+  },
+  {
+   "id": "3024",
+   "name": "FC Thun",
+   "aliases": [
+    "Thun"
+   ]
+  },
+  {
+   "id": "3101",
+   "name": "FC Nordsjælland",
+   "aliases": [
+    "Nordsjælland",
+    "Nordsjaelland",
+    "FC Nordsjaelland"
+   ]
+  },
+  {
+   "id": "3611",
+   "name": "KAA Gent",
+   "aliases": [
+    "Gent"
+   ]
+  },
+  {
+   "id": "7672",
+   "name": "FC Lugano",
+   "aliases": [
+    "Lugano"
+   ]
+  },
+  {
+   "id": "7853",
+   "name": "AGF",
+   "aliases": [
+    "AGF Aarhus"
+   ]
+  },
+  {
+   "id": "7922",
+   "name": "Jablonec",
+   "aliases": [
+    "FK Jablonec"
+   ]
+  },
+  {
+   "id": "8089",
+   "name": "Universitatea Craiova",
+   "aliases": [
+    "Craiova"
+   ]
+  },
+  {
+   "id": "8169",
+   "name": "KuPS Kuopio",
+   "aliases": []
+  },
+  {
+   "id": "10834",
+   "name": "CSKA Sofia",
+   "aliases": []
+  },
+  {
+   "id": "17856",
+   "name": "Lincoln Red Imps",
+   "aliases": [
+    "Red Imps"
+   ]
+  },
+  {
+   "id": "19246",
+   "name": "Riga FC",
+   "aliases": []
+  },
+  {
+   "id": "20025",
+   "name": "Iberia 1999",
+   "aliases": []
+  },
+  {
+   "id": "20028",
+   "name": "Kauno Zalgiris",
+   "aliases": [
+    "Zalgiris Kaunas"
+   ]
+  },
+  {
+   "id": "20301",
+   "name": "Mjällby AIF",
+   "aliases": [
+    "Mjällby"
+   ]
+  },
+  {
+   "id": "20703",
+   "name": "Inter D'Escaldes",
+   "aliases": [
+    "Inter Club d'Escaldes"
+   ]
+  },
+  {
+   "id": "20710",
+   "name": "Borac Banja Luka",
+   "aliases": [
+    "Borac"
+   ]
+  },
+  {
+   "id": "21943",
+   "name": "Egnatia",
+   "aliases": []
+  },
+  {
+   "id": "22281",
+   "name": "Pafos",
+   "aliases": [
+    "Pafos FC"
+   ]
+  }
+ ]
+}
