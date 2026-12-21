@@ -16,6 +16,7 @@ from stream_extractor import DEFAULT_USER_AGENT, make_soup, playwright_page
 from sports_matcher import clean_sports_text, get_team_search_terms
 from plugins.sdk import HtmlAggregatorProvider
 
+import scrapers
 from scrapers import (
     _channel_term_matches,
     _is_non_english_channel,
@@ -23,6 +24,47 @@ from scrapers import (
     _verify_provider_streams,
     MAX_PROVIDER_EVENTS,
 )
+
+
+# The players a channel's watch page offers ("Player 1".."Player 7" are
+# /<path>/stream-<id>.php), tried in this order until one gives a playlist.
+# Since December 2026 the default player ("stream", Player 1, embedded in
+# watch.php) and its twins "hub" and "watch" answer the playlist only after a
+# Cloudflare Turnstile check, so Jellyball gets 403; "player" (Player 4) embeds
+# another host's player that has no such check. "stream" stands for the watch
+# page itself, the old behaviour.
+PLAYER_PATHS = tuple(
+    p.strip().lower() for p in os.getenv("DADDYLIVE_PLAYERS", "player,stream").split(",")
+    if re.fullmatch(r"[a-z0-9_-]+", p.strip().lower())
+)
+_WATCH_ID_RE = re.compile(r"(?:^|&)id=(\d+)(?:&|$)")
+# Share of the engine's PROVIDER_SEARCH_TIMEOUT a search that already has
+# verified streams may spend before returning them (the engine drops the whole
+# result at the timeout).
+SEARCH_BUDGET_SHARE = 0.85
+
+
+def _player_pages(watch_url: str) -> List[str]:
+    """The player pages to try for a watch page, in PLAYER_PATHS order; just
+    the watch page when its channel id can't be read."""
+    parts = urllib.parse.urlsplit(watch_url or "")
+    match = _WATCH_ID_RE.search(parts.query)
+    if parts.scheme not in ("http", "https") or not parts.netloc or not match:
+        return [watch_url]
+    pages = []
+    for path in PLAYER_PATHS or ("stream",):
+        page = watch_url if path == "stream" else f"{parts.scheme}://{parts.netloc}/{path}/stream-{match.group(1)}.php"
+        if page not in pages:
+            pages.append(page)
+    return pages
+
+
+def _challenge_frame(page) -> bool:
+    """A Cloudflare challenge (Turnstile) is loaded in one of the page's frames."""
+    try:
+        return any("challenges.cloudflare.com" in (frame.url or "") for frame in page.frames)
+    except Exception:
+        return False
 
 
 class DaddyLiveScraper(HtmlAggregatorProvider):
@@ -95,6 +137,16 @@ class DaddyLiveScraper(HtmlAggregatorProvider):
         )
 
     async def _extract_player_streams(self, browser: Browser, watch_url: str, score: int, match_title: str) -> List[dict]:
+        """Streams from the first of the watch page's players that gives one."""
+        for page_url in _player_pages(watch_url):
+            streams = await self._capture_player_playlists(browser, page_url, watch_url, score, match_title)
+            if streams:
+                return streams
+        return []
+
+    async def _capture_player_playlists(
+        self, browser: Browser, page_url: str, watch_url: str, score: int, match_title: str,
+    ) -> List[dict]:
         """Follow the embedded player iframe chain and capture the real HLS manifest.
 
         DaddyLive watch pages embed the actual player one or two iframes deep
@@ -131,12 +183,19 @@ class DaddyLiveScraper(HtmlAggregatorProvider):
 
                 page.on("request", on_request)
                 try:
-                    await page.goto(watch_url, wait_until="domcontentloaded", timeout=30000)
+                    referer = watch_url if page_url != watch_url else None
+                    await page.goto(page_url, wait_until="domcontentloaded", timeout=30000, referer=referer)
                 except Exception as exc:
                     _log_failure("DaddyLive watch page load", exc)
 
                 # Let nested iframes attach, then nudge the player to start.
                 await asyncio.sleep(5)
+                if _challenge_frame(page):
+                    # A Turnstile check guards this player's playlist (its
+                    # requests answer 403): try the next player instead.
+                    LOGGER.debug("DaddyLive: %s asks for a Cloudflare check; next player",
+                                 urllib.parse.urlsplit(page_url).path)
+                    return []
                 for frame in list(page.frames):
                     try:
                         await frame.mouse.click(400, 300)
@@ -184,8 +243,29 @@ class DaddyLiveScraper(HtmlAggregatorProvider):
             verified_streams: List[dict] = []
             rejected_in_a_row = 0
             candidates = matches[:8]
+            loop = asyncio.get_running_loop()
+            started = loop.time()
+            # Channel pages are tried one after another (10-20 s each); the
+            # engine drops the whole result at PROVIDER_SEARCH_TIMEOUT, so once
+            # something verified is in hand, the remaining pages only get what
+            # is left of SEARCH_BUDGET_SHARE of it.
+            budget = SEARCH_BUDGET_SHARE * scrapers.PROVIDER_SEARCH_TIMEOUT
             for position, (match_url, score, match_title) in enumerate(candidates):
-                streams = await self._extract_player_streams(browser, match_url, score, match_title)
+                if verified_streams:
+                    remaining = budget - (loop.time() - started)
+                    try:
+                        if remaining <= 0:
+                            raise asyncio.TimeoutError
+                        streams = await asyncio.wait_for(
+                            self._extract_player_streams(browser, match_url, score, match_title), remaining
+                        )
+                    except asyncio.TimeoutError:
+                        LOGGER.info("provider %s: %d stream(s) after %.0fs; skipping the remaining %d match(es)",
+                                    self.name, len(verified_streams), loop.time() - started,
+                                    len(candidates) - position)
+                        break
+                else:
+                    streams = await self._extract_player_streams(browser, match_url, score, match_title)
                 verified = await _verify_provider_streams(streams, client)
                 if verified:
                     verified_streams.extend(verified)
