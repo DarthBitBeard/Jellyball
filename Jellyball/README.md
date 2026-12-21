@@ -333,6 +333,7 @@ below, commented out at its default.
 | `JELLYFIN_API_KEY` | *(empty)* | API key used to trigger Jellyfin's Refresh Guide task |
 | `JELLYFIN_TASK_ID` | *(empty)* | "Refresh Guide Data" task ID (auto-detected if blank) |
 | `JELLYFIN_AUTO_REFRESH_MIN_INTERVAL` | `600` | Minimum seconds between automatic guide-refresh triggers |
+| `JELLYFIN_XMLTV_FOLLOW_UP_SECONDS` | `3720` | After a guide refresh, refresh once more this many seconds later, when Jellyfin's one-hour cache of the XMLTV file has expired (a refresh inside that hour re-reads the old file, so new channels stay empty); `0` turns it off |
 
 ### Alerts
 
