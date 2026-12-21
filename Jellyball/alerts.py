@@ -137,8 +137,46 @@ async def refresh_jellyfin_guide() -> RefreshResult:
     return await refresh_guide(await get_jellyfin_config())
 
 
+# Jellyfin's XMLTV listings provider keeps the downloaded guide file for one
+# hour (XmlTvListingsProvider._maxCacheAge) and a Refresh Guide inside that hour
+# re-reads the cached copy. So a refresh right after a change (new channel, new
+# game) can import the old guide: new channels stay empty until Jellyfin's next
+# daily refresh. One follow-up refresh after the cache has expired picks the
+# change up. 0 turns it off.
+JELLYFIN_XMLTV_FOLLOW_UP_SECONDS = bounded_float(
+    os.getenv("JELLYFIN_XMLTV_FOLLOW_UP_SECONDS", "3720"), 3720.0, 0.0, 86400.0
+)
+_XMLTV_FOLLOW_UP: dict = {"task": None}
+
+
 async def trigger_jellyfin_refresh() -> bool:
-    return (await refresh_jellyfin_guide()).ok
+    ok = (await refresh_jellyfin_guide()).ok
+    if ok:
+        _schedule_xmltv_follow_up()
+    return ok
+
+
+def _schedule_xmltv_follow_up() -> None:
+    """Refresh once more when Jellyfin's cached guide file has expired. One
+    pending follow-up covers every refresh made before it fires: it runs at
+    least an hour after the first of them, so after the file they re-read."""
+    if JELLYFIN_XMLTV_FOLLOW_UP_SECONDS <= 0:
+        return
+    task = _XMLTV_FOLLOW_UP["task"]
+    loop = asyncio.get_running_loop()
+    if task is not None and not task.done() and task.get_loop() is loop:
+        return
+    _XMLTV_FOLLOW_UP["task"] = _spawn_background_task(
+        _xmltv_follow_up(JELLYFIN_XMLTV_FOLLOW_UP_SECONDS), "Jellyfin guide refresh after its XMLTV cache expired"
+    )
+
+
+async def _xmltv_follow_up(delay: float) -> None:
+    await asyncio.sleep(delay)
+    # Not trigger_jellyfin_refresh(): this refresh reads a fresh file, so it
+    # schedules nothing after itself.
+    result = await refresh_jellyfin_guide()
+    LOGGER.info("Jellyfin guide follow-up refresh after XMLTV cache expiry ok=%s", result.ok)
 
 
 JELLYFIN_AUTO_REFRESH_MIN_INTERVAL = bounded_float(
