@@ -160,6 +160,7 @@ def _guide_signature() -> str:
             data.get("start_time", ""),
             data.get("stop_time", ""),
             data.get("schedule_status", ""),
+            data.get("event_name", ""),
             data.get("tvg_id", ""),
             data.get("group_title", ""),
             bool(data.get("candidates")) or is_multiview(data),

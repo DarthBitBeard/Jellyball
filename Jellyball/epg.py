@@ -179,6 +179,11 @@ async def _fetch_tvguide_epg() -> Dict[str, List[dict]]:
     return _TVGUIDE_EPG_CACHE
 
 
+def _event_name(data: dict) -> str:
+    """The scheduled game's ESPN name ("Sacramento Kings at Miami Heat"), or ""."""
+    return " ".join(str(data.get("event_name") or "").split())
+
+
 def _channel_programmes(
     team_id: str,
     data: dict,
@@ -217,12 +222,15 @@ def _channel_programmes(
     )
 
     if has_specific_game:
+        event = _event_name(data)
         if dt_start > guide_start:
             block(guide_start, min(dt_start, guide_end), f"{name} Standby",
-                  f"Waiting for the scheduled {name} broadcast.")
-        block(max(dt_start, guide_start), min(dt_stop, guide_end), f"{name} Scheduled Event",
-              f"Scheduled live stream window for {name}. Searching starts one hour before the event "
-              "and continues one hour after the scheduled end.")
+                  f"Waiting for the scheduled {name} broadcast" + (f": {event}." if event else "."))
+        # The game itself is a sports programme, so clients list it with sports.
+        block(max(dt_start, guide_start), min(dt_stop, guide_end), event or f"{name} Scheduled Event",
+              (f"{event}. " if event else "")
+              + f"Scheduled live stream window for {name}. Searching starts one hour before the event "
+              "and continues one hour after the scheduled end.", "Sports")
         if dt_stop < guide_end:
             block(max(dt_stop, guide_start), guide_end, f"{name} Standby",
                   f"Post-event standby for {name}; the next scheduled event will refresh this guide.")
@@ -266,10 +274,11 @@ def now_next_for_channel(team_id: str, data: dict) -> Dict[str, str]:
 
     dt_start, dt_stop = parse_team_schedule(data)
     if dt_start and dt_stop:
+        game = _event_name(data) or f"{name} Scheduled Event"
         if dt_start <= now < dt_stop:
-            return {"now": f"{name} Scheduled Event", "next": f"{name} Standby"}
+            return {"now": game, "next": f"{name} Standby"}
         if now < dt_start:
-            return {"now": f"{name} Standby", "next": f"{name} Scheduled Event"}
+            return {"now": f"{name} Standby", "next": game}
         return {"now": f"{name} Standby", "next": ""}
 
     if _channel_is_always_live(data):
