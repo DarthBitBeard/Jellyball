@@ -42,6 +42,7 @@ class ChannelState(TypedDict, total=False):
     start_time: str
     stop_time: str
     schedule_status: str
+    event_name: str  # ESPN's name of the scheduled game, "" when unknown (in memory only)
 
     # Playback candidates
     candidates: List[dict]

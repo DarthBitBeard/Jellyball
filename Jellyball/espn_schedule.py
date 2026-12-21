@@ -5,6 +5,10 @@ Results are cached per (sport, team slug): successful lookups for
 ESPN_SCHEDULE_CACHE_SECONDS (default 20 minutes), failed lookups briefly, so a
 guide rebuild over many teams doesn't hammer ESPN's API. catalog.py
 re-exports fetch_espn_team_schedule, so `from catalog import ...` keeps working.
+
+The same request also gives each game's ESPN name ("Sacramento Kings at Miami
+Heat"); scheduled_event_name() hands it to the guide so a game block reads as
+the game instead of "<team> Scheduled Event".
 """
 
 import os
@@ -28,6 +32,47 @@ ESPN_SCHEDULE_CACHE_SECONDS = bounded_float(
 # pin every team to a stale "lookup failed" for the full cache window.
 _ESPN_SCHEDULE_FAILURE_CACHE_SECONDS = 60.0
 _ESPN_SCHEDULE_CACHE: Dict[Tuple[str, str], Tuple[float, tuple]] = {}
+# (sport, team slug) -> {game start (UTC): ESPN event name}, from the last
+# successful schedule request of that team. Names are display text only:
+# nothing else depends on them, and a missing name keeps the generic title.
+_ESPN_EVENT_NAMES: Dict[Tuple[str, str], Dict[datetime, str]] = {}
+EVENT_NAME_MAX_LENGTH = 120
+
+
+def _schedule_key(team_name: str, query: str, category: str, source_id: str) -> Optional[Tuple[str, str]]:
+    """(sport, slug) of the team's ESPN schedule, or None when it is unknown."""
+    # Late import: catalog imports this module, so it is reached at call time.
+    from catalog import _resolve_espn_team
+
+    matched_sport: Optional[str] = category
+    matched_slug: Optional[str] = source_id
+    if not matched_sport or not matched_slug:
+        matched_sport, matched_slug, _ = _resolve_espn_team(team_name or query)
+    if not matched_sport or not matched_slug:
+        return None
+    return matched_sport, matched_slug
+
+
+def scheduled_event_name(
+    start: Optional[datetime],
+    team_name: str = "",
+    query: str = "",
+    category: str = "",
+    source_id: str = "",
+) -> str:
+    """ESPN's name of the team's game starting at `start`, or "" when the last
+    schedule request did not list one (or `start` is None)."""
+    if start is None:
+        return ""
+    key = _schedule_key(team_name, query, category, source_id)
+    if key is None:
+        return ""
+    return _ESPN_EVENT_NAMES.get(key, {}).get(start.astimezone(timezone.utc), "")
+
+
+def _event_name(event: dict) -> str:
+    name = " ".join(str(event.get("name") or "").split())
+    return name[:EVENT_NAME_MAX_LENGTH]
 
 
 async def fetch_espn_team_schedule(
@@ -40,15 +85,10 @@ async def fetch_espn_team_schedule(
     an hour ago and starts within 14 days; (None, None, True) when ESPN lists
     no such game, (None, None, False) when the lookup failed or the team or
     league is unknown. Successful results are cached per (sport, slug)."""
-    # Late import: catalog imports this module, so it is reached at call time.
-    from catalog import _resolve_espn_team
-
-    matched_sport: Optional[str] = category
-    matched_slug: Optional[str] = source_id
-    if not matched_sport or not matched_slug:
-        matched_sport, matched_slug, _ = _resolve_espn_team(team_name or query)
-    if not matched_sport or not matched_slug:
+    key = _schedule_key(team_name, query, category, source_id)
+    if key is None:
         return None, None, False
+    matched_sport, matched_slug = key
 
     league = _schedule_league(matched_sport)
     # An opt-in league ESPN does not cover (CFL, PWHL) makes no request: like
@@ -90,6 +130,7 @@ async def _fetch_espn_team_schedule_uncached(
     now_utc = datetime.now(timezone.utc)
     game_duration = schedule_league.game_duration
     upcoming = []
+    names: Dict[datetime, str] = {}
     owns_client = state.SHARED_HTTP_CLIENT is None
     client = state.SHARED_HTTP_CLIENT or httpx.AsyncClient(timeout=8.0, follow_redirects=False, http2=True)
     try:
@@ -111,6 +152,10 @@ async def _fetch_espn_team_schedule_uncached(
                 dt_stop = dt_start + game_duration
                 if dt_stop >= now_utc - timedelta(hours=1) and dt_start <= now_utc + timedelta(days=14):
                     upcoming.append((dt_start, dt_stop))
+                    name = _event_name(ev)
+                    if name:
+                        names[dt_start] = name
+        _ESPN_EVENT_NAMES[(matched_sport, matched_slug)] = names
         if upcoming:
             start, stop = min(upcoming, key=lambda event: event[0])
             return start, stop, True

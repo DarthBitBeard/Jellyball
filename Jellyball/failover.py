@@ -36,6 +36,7 @@ from multiview import _MULTIVIEW_PROCESSES
 from network_safety import bounded_float, bounded_int
 from stream_extractor import verify_stream_live
 import network_games
+from espn_schedule import scheduled_event_name
 from sports_matcher import REQUIRED_TEAMS, get_team_search_terms
 
 
@@ -322,6 +323,7 @@ async def _trigger_scrape_unlocked(team_id: str, force: bool = False):
     logo_url = resolve_espn_logo(team_name, category, source_id)
     previous_start = stream_state[team_id].get("start_time", "")
     previous_stop = stream_state[team_id].get("stop_time", "")
+    previous_event_name = str(stream_state[team_id].get("event_name") or "")
     if always_live:
         start_utc, stop_utc = None, None
         schedule_ok = True
@@ -347,6 +349,12 @@ async def _trigger_scrape_unlocked(team_id: str, force: bool = False):
     current["logo_url"] = logo_url or current.get("logo_url", "")
     current["start_time"] = start_str
     current["stop_time"] = stop_str
+    # The game's ESPN name for the guide; a lookup that kept the previous game
+    # (lookup failed) keeps its name too.
+    event_name = scheduled_event_name(start_utc, team_name, query, category, source_id)
+    if not event_name and start_str and start_str == previous_start:
+        event_name = previous_event_name
+    current["event_name"] = event_name if start_str else ""
     await update_team_meta_async(team_id, current["logo_url"], start_str, stop_str)
     current = stream_state.get(team_id)
     if current is None:
