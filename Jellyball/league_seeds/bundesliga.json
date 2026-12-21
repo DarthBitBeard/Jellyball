@@ -1,0 +1,148 @@
+{
+ "league": "bundesliga",
+ "source": "Team ids and names: ESPN site API soccer/ger.1/teams, captured 2026-12-21.",
+ "teams": [
+  {
+   "id": "122",
+   "name": "FC Cologne",
+   "aliases": [
+    "Cologne",
+    "1. FC Koln",
+    "FC Koln",
+    "Koln"
+   ]
+  },
+  {
+   "id": "124",
+   "name": "Borussia Dortmund",
+   "aliases": [
+    "Dortmund",
+    "BVB"
+   ]
+  },
+  {
+   "id": "125",
+   "name": "Eintracht Frankfurt",
+   "aliases": [
+    "Frankfurt"
+   ]
+  },
+  {
+   "id": "126",
+   "name": "SC Freiburg",
+   "aliases": [
+    "Freiburg"
+   ]
+  },
+  {
+   "id": "127",
+   "name": "Hamburg SV",
+   "aliases": [
+    "Hamburg",
+    "Hamburger SV",
+    "HSV"
+   ]
+  },
+  {
+   "id": "131",
+   "name": "Bayer Leverkusen",
+   "aliases": [
+    "Leverkusen",
+    "Bayer 04 Leverkusen"
+   ]
+  },
+  {
+   "id": "132",
+   "name": "Bayern Munich",
+   "aliases": [
+    "Bayern",
+    "Bayern Munchen",
+    "Bayern München",
+    "FC Bayern"
+   ]
+  },
+  {
+   "id": "133",
+   "name": "Schalke 04",
+   "aliases": [
+    "Schalke",
+    "FC Schalke 04"
+   ]
+  },
+  {
+   "id": "134",
+   "name": "VfB Stuttgart",
+   "aliases": [
+    "Stuttgart"
+   ]
+  },
+  {
+   "id": "137",
+   "name": "Werder Bremen",
+   "aliases": [
+    "Bremen",
+    "SV Werder Bremen"
+   ]
+  },
+  {
+   "id": "268",
+   "name": "Borussia Mönchengladbach",
+   "aliases": [
+    "Gladbach",
+    "Monchengladbach",
+    "Borussia M'gladbach"
+   ]
+  },
+  {
+   "id": "598",
+   "name": "1. FC Union Berlin",
+   "aliases": [
+    "Union Berlin"
+   ]
+  },
+  {
+   "id": "2950",
+   "name": "Mainz",
+   "aliases": [
+    "Mainz 05",
+    "FSV Mainz 05"
+   ]
+  },
+  {
+   "id": "3307",
+   "name": "SC Paderborn 07",
+   "aliases": [
+    "Paderborn"
+   ]
+  },
+  {
+   "id": "3841",
+   "name": "FC Augsburg",
+   "aliases": [
+    "Augsburg"
+   ]
+  },
+  {
+   "id": "7911",
+   "name": "TSG Hoffenheim",
+   "aliases": [
+    "Hoffenheim",
+    "1899 Hoffenheim"
+   ]
+  },
+  {
+   "id": "10388",
+   "name": "SV Elversberg",
+   "aliases": [
+    "Elversberg"
+   ]
+  },
+  {
+   "id": "11420",
+   "name": "RB Leipzig",
+   "aliases": [
+    "Leipzig"
+   ]
+  }
+ ]
+}

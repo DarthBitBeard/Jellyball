@@ -1,0 +1,129 @@
+{
+ "league": "ligue1",
+ "source": "Team ids and names: ESPN site API soccer/fra.1/teams, captured 2026-12-21.",
+ "teams": [
+  {
+   "id": "160",
+   "name": "Paris Saint-Germain",
+   "aliases": [
+    "PSG",
+    "Paris SG"
+   ]
+  },
+  {
+   "id": "166",
+   "name": "Lille",
+   "aliases": [
+    "Lille OSC",
+    "LOSC"
+   ]
+  },
+  {
+   "id": "167",
+   "name": "Lyon",
+   "aliases": [
+    "Olympique Lyonnais",
+    "Olympique Lyon"
+   ]
+  },
+  {
+   "id": "169",
+   "name": "Stade Rennais",
+   "aliases": [
+    "Rennes",
+    "Stade Rennes"
+   ]
+  },
+  {
+   "id": "170",
+   "name": "Troyes",
+   "aliases": []
+  },
+  {
+   "id": "172",
+   "name": "AJ Auxerre",
+   "aliases": [
+    "Auxerre"
+   ]
+  },
+  {
+   "id": "174",
+   "name": "AS Monaco",
+   "aliases": [
+    "Monaco"
+   ]
+  },
+  {
+   "id": "175",
+   "name": "Lens",
+   "aliases": [
+    "RC Lens"
+   ]
+  },
+  {
+   "id": "176",
+   "name": "Marseille",
+   "aliases": [
+    "Olympique de Marseille",
+    "Olympique Marseille"
+   ]
+  },
+  {
+   "id": "179",
+   "name": "Toulouse",
+   "aliases": [
+    "Toulouse FC"
+   ]
+  },
+  {
+   "id": "180",
+   "name": "Strasbourg",
+   "aliases": [
+    "RC Strasbourg"
+   ]
+  },
+  {
+   "id": "273",
+   "name": "Lorient",
+   "aliases": [
+    "FC Lorient"
+   ]
+  },
+  {
+   "id": "2502",
+   "name": "Nice",
+   "aliases": [
+    "OGC Nice"
+   ]
+  },
+  {
+   "id": "2697",
+   "name": "Le Mans",
+   "aliases": []
+  },
+  {
+   "id": "3236",
+   "name": "Le Havre AC",
+   "aliases": [
+    "Le Havre"
+   ]
+  },
+  {
+   "id": "6851",
+   "name": "Paris FC",
+   "aliases": []
+  },
+  {
+   "id": "6997",
+   "name": "Brest",
+   "aliases": [
+    "Stade Brestois"
+   ]
+  },
+  {
+   "id": "7868",
+   "name": "Angers",
+   "aliases": []
+  }
+ ]
+}

@@ -1,5 +1,6 @@
 """Opt-in leagues (issues #45, #46): MLS, Premier League, Champions League, CFL,
-PWHL and the UK always-live channels.
+PWHL, LaLiga, Bundesliga, Serie A, Ligue 1, Europa League, Conference League
+and the UK always-live channels.
 
 The contract: they are opt-in, they add nothing to the frozen catalog until a
 group is turned on, and their names never change how an existing team or channel
@@ -57,7 +58,7 @@ def _entries(groups):
 class RegistryTests(unittest.TestCase):
     def test_keys_do_not_collide_with_the_frozen_leagues(self):
         keys = [league.key for league in OPTIONAL_LEAGUES]
-        self.assertEqual(keys, ["mls", "epl", "ucl", "cfl", "pwhl"])
+        self.assertEqual(keys, ["mls", "epl", "ucl", "cfl", "pwhl", "laliga", "bundesliga", "seriea", "ligue1", "uel", "uecl"])
         self.assertFalse(set(keys) & set(LEAGUES_BY_KEY))
         self.assertFalse(set(keys) & set(CATALOG_CATEGORIES))
         self.assertEqual(OPTIONAL_GROUP_KEYS, (*keys, UK_SPORTS_GROUP_KEY))
@@ -68,7 +69,10 @@ class RegistryTests(unittest.TestCase):
         self.assertEqual(parse_optional_groups(None), ())
 
     def test_seeds_are_well_formed_with_unique_frozen_ids(self):
-        expected = {"mls": 30, "epl": 20, "ucl": 36, "cfl": 9, "pwhl": 12}
+        expected = {
+            "mls": 30, "epl": 20, "ucl": 36, "cfl": 9, "pwhl": 12,
+            "laliga": 20, "bundesliga": 18, "seriea": 20, "ligue1": 18, "uel": 36, "uecl": 36,
+        }
         for league in OPTIONAL_LEAGUES:
             with self.subTest(league=league.key):
                 rows = json.loads((SEED_DIR / f"{league.key}.json").read_text(encoding="utf-8"))["teams"]
@@ -82,9 +86,27 @@ class RegistryTests(unittest.TestCase):
         mls = {r.canonical: r.team_id for r in optional_leagues.optional_records("mls")}
         self.assertEqual(mls["inter miami cf"], "20232")
         self.assertEqual(mls["philadelphia union"], "10739")
+        laliga = {r.canonical: r.team_id for r in optional_leagues.optional_records("laliga")}
+        self.assertEqual(laliga["real madrid"], "86")
+        uel = {r.canonical: r.team_id for r in optional_leagues.optional_records("uel")}
+        self.assertEqual(uel["sparta prague"], "433")
+
+    def test_a_club_reads_the_same_in_every_soccer_seed(self):
+        # One ESPN id is one club in every soccer competition; CFL ids are a
+        # different number space ("83" is Montreal there and Barcelona here).
+        soccer = [league for league in OPTIONAL_LEAGUES if league.logo_sport == "soccer"]
+        names = {}
+        for league in soccer:
+            for row in json.loads((SEED_DIR / f"{league.key}.json").read_text(encoding="utf-8"))["teams"]:
+                names.setdefault(row["id"], set()).add(row["name"])
+        self.assertEqual({team_id: n for team_id, n in names.items() if len(n) > 1}, {})
+        barcelona = next(r for r in optional_leagues.optional_records("laliga") if r.team_id == "83")
+        self.assertNotIn("alouettes", barcelona.aliases)
+        montreal = next(r for r in optional_leagues.optional_records("cfl") if r.team_id == "83")
+        self.assertIn("alouettes", montreal.aliases)
 
     def test_schedule_support(self):
-        for key in ("mls", "epl", "ucl"):
+        for key in ("mls", "epl", "ucl", "laliga", "bundesliga", "seriea", "ligue1", "uel", "uecl"):
             league = schedule_league(key)
             self.assertTrue(league.has_schedule)
             self.assertEqual(dict(league.schedule_params), {"fixture": "true"})
@@ -134,10 +156,37 @@ class CatalogTests(unittest.TestCase):
         ids = [e["team_id"] for e in entries.values()]
         self.assertEqual(len(ids), len(set(ids)))
 
+    def test_a_club_gets_one_channel_per_competition(self):
+        entries = {e["catalog_key"]: e for e in _entries(OPTIONAL_GROUP_KEYS)}
+        names = {key: entries[key]["name"] for key in (
+            "team:laliga:86", "team:ucl:86", "team:seriea:103", "team:uel:103", "team:ligue1:174", "team:uecl:174",
+        )}
+        self.assertEqual(names, {
+            "team:laliga:86": "Real Madrid",
+            "team:ucl:86": "Real Madrid (Champions League)",
+            "team:seriea:103": "AC Milan",
+            "team:uel:103": "AC Milan (Europa League)",
+            "team:ligue1:174": "AS Monaco",
+            "team:uecl:174": "AS Monaco (Conference League)",
+        })
+        self.assertEqual(len({entries[key]["team_id"] for key in names}), len(names))
+        self.assertEqual(
+            [catalog._channel_group_title(entries[key]) for key in ("team:laliga:86", "team:bundesliga:132",
+                                                                   "team:seriea:111", "team:ligue1:160",
+                                                                   "team:uel:433", "team:uecl:7922")],
+            ["LaLiga", "Bundesliga", "Serie A", "Ligue 1", "UEFA Europa League", "UEFA Conference League"],
+        )
+
     def test_season_windows_cover_the_new_leagues(self):
         self.assertTrue(catalog.is_in_season("epl", date(2026, 11, 5)))
         self.assertFalse(catalog.is_in_season("epl", date(2026, 7, 5)))
         self.assertFalse(catalog.is_in_season("cfl", date(2026, 2, 1)))
+        for key in ("laliga", "bundesliga", "seriea", "ligue1", "uel", "uecl"):
+            with self.subTest(league=key):
+                self.assertTrue(catalog.is_in_season(key, date(2026, 12, 21)))
+                self.assertFalse(catalog.is_in_season(key, date(2026, 6, 20)))
+        self.assertTrue(catalog.is_in_season("uel", date(2026, 7, 10)))  # qualifying rounds
+        self.assertFalse(catalog.is_in_season("laliga", date(2026, 7, 10)))
         self.assertTrue(catalog.is_in_season("pwhl", date(2026, 1, 15)))
 
     def test_default_catalog_has_exactly_the_frozen_leagues_and_special_channels(self):
@@ -278,6 +327,31 @@ class MatcherSafetyTests(unittest.TestCase):
             for title in (f"{name} vs Wrexham AFC", f"Wrexham AFC at {name}", f"{name} - Live"):
                 with self.subTest(team=f"{category}:{name}", title=title):
                     self.assertTrue(match_team(terms, title)[0])
+
+    def test_european_clubs_match_their_common_listing_names(self):
+        def terms(category, team_id):
+            return next(t for _, c, i, t in self.optional if c == category and i == team_id)
+
+        cases = [
+            (("uel", "433"), "Sparta Praha vs Slavia Praha", True),
+            (("uel", "433"), "AC Sparta Praha - Live", True),
+            (("uel", "433"), "Sparta Rotterdam vs Ajax", False),
+            (("uel", "11706"), "Viktoria Plzeň vs Ferencvaros", True),
+            (("bundesliga", "132"), "Bayern München vs Borussia Dortmund", True),
+            (("bundesliga", "122"), "1. FC Köln vs Werder Bremen", True),
+            (("bundesliga", "268"), "Borussia Mönchengladbach at VfL Wolfsburg", True),
+            (("bundesliga", "124"), "Borussia Mönchengladbach at VfL Wolfsburg", False),
+            (("laliga", "1068"), "Atletico de Madrid vs Sevilla FC", True),
+            (("laliga", "86"), "Atletico de Madrid vs Sevilla FC", False),
+            (("laliga", "90"), "Deportivo Alaves vs Real Betis", False),
+            (("ligue1", "167"), "Olympique Lyonnais vs Olympique de Marseille", True),
+            (("ligue1", "6851"), "Paris Saint-Germain vs Lille", False),
+            (("seriea", "110"), "Inter Milan vs Juventus", True),
+            (("seriea", "103"), "Inter Milan vs Juventus", False),
+        ]
+        for (category, team_id), title, expected in cases:
+            with self.subTest(team=f"{category}:{team_id}", title=title):
+                self.assertEqual(match_team(terms(category, team_id), title)[0], expected)
 
     def test_accented_titles_match_plain_names(self):
         terms = next(t for _, c, i, t in self.optional if c == "pwhl" and i == "montreal-victoire")
