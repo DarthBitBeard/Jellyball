@@ -38,6 +38,7 @@ class PlayerPagesTests(unittest.TestCase):
         self.assertFalse(dl._challenge_frame(SimpleNamespace()))
         # Only the frame's host counts, not the name anywhere in its URL.
         self.assertFalse(dl._challenge_frame(page("https://ads.example.test/?ref=challenges.cloudflare.com")))
+        self.assertFalse(dl._challenge_frame(page("https://ads.example.test/challenges.cloudflare.com")))
         self.assertFalse(dl._challenge_frame(page("https://challenges.cloudflare.com.example.test/turnstile")))
         self.assertTrue(dl._challenge_frame(page("https://CHALLENGES.cloudflare.com:443/turnstile")))
         # A frame URL that can't be parsed does not hide the challenge behind it.
