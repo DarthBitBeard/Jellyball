@@ -35,10 +35,14 @@ class PlayerPagesTests(unittest.TestCase):
         self.assertTrue(dl._challenge_frame(page("https://dlstreams.pk/stream/stream-35.php",
                                                  "https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/turnstile")))
         self.assertFalse(dl._challenge_frame(page("https://dlstreams.pk/player/stream-35.php", "https://wideiptv.top/daddy.php")))
-        # A hostile host that merely contains the string is not Cloudflare.
-        self.assertFalse(dl._challenge_frame(page("https://challenges.cloudflare.com.evil.example/turnstile")))
-        self.assertFalse(dl._challenge_frame(page("https://evil.example/challenges.cloudflare.com")))
         self.assertFalse(dl._challenge_frame(SimpleNamespace()))
+        # Only the frame's host counts, not the name anywhere in its URL.
+        self.assertFalse(dl._challenge_frame(page("https://ads.example.test/?ref=challenges.cloudflare.com")))
+        self.assertFalse(dl._challenge_frame(page("https://ads.example.test/challenges.cloudflare.com")))
+        self.assertFalse(dl._challenge_frame(page("https://challenges.cloudflare.com.example.test/turnstile")))
+        self.assertTrue(dl._challenge_frame(page("https://CHALLENGES.cloudflare.com:443/turnstile")))
+        # A frame URL that can't be parsed does not hide the challenge behind it.
+        self.assertTrue(dl._challenge_frame(page("", "http://[bad", "https://challenges.cloudflare.com/turnstile")))
 
     def test_the_first_player_with_a_playlist_wins(self):
         provider = dl.DaddyLiveScraper()

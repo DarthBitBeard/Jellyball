@@ -1,0 +1,148 @@
+{
+ "league": "laliga",
+ "source": "Team ids and names: ESPN site API soccer/esp.1/teams, captured 2026-12-21.",
+ "teams": [
+  {
+   "id": "83",
+   "name": "Barcelona",
+   "aliases": [
+    "FC Barcelona",
+    "Barca"
+   ]
+  },
+  {
+   "id": "85",
+   "name": "Celta Vigo",
+   "aliases": [
+    "Celta",
+    "RC Celta"
+   ]
+  },
+  {
+   "id": "86",
+   "name": "Real Madrid",
+   "aliases": []
+  },
+  {
+   "id": "87",
+   "name": "Racing Santander",
+   "aliases": []
+  },
+  {
+   "id": "88",
+   "name": "Espanyol",
+   "aliases": [
+    "RCD Espanyol"
+   ]
+  },
+  {
+   "id": "89",
+   "name": "Real Sociedad",
+   "aliases": []
+  },
+  {
+   "id": "90",
+   "name": "Deportivo",
+   "aliases": [
+    "Deportivo La Coruna",
+    "Deportivo de La Coruna",
+    "RC Deportivo"
+   ]
+  },
+  {
+   "id": "93",
+   "name": "Athletic Club",
+   "aliases": [
+    "Athletic",
+    "Athletic Bilbao"
+   ]
+  },
+  {
+   "id": "94",
+   "name": "Valencia",
+   "aliases": [
+    "Valencia CF"
+   ]
+  },
+  {
+   "id": "96",
+   "name": "Alavés",
+   "aliases": [
+    "Deportivo Alaves"
+   ]
+  },
+  {
+   "id": "97",
+   "name": "Osasuna",
+   "aliases": [
+    "CA Osasuna"
+   ]
+  },
+  {
+   "id": "99",
+   "name": "Málaga",
+   "aliases": [
+    "Malaga CF"
+   ]
+  },
+  {
+   "id": "101",
+   "name": "Rayo Vallecano",
+   "aliases": [
+    "Rayo"
+   ]
+  },
+  {
+   "id": "102",
+   "name": "Villarreal",
+   "aliases": [
+    "Villarreal CF"
+   ]
+  },
+  {
+   "id": "243",
+   "name": "Sevilla",
+   "aliases": [
+    "Sevilla FC"
+   ]
+  },
+  {
+   "id": "244",
+   "name": "Real Betis",
+   "aliases": [
+    "Betis",
+    "Real Betis Balompie"
+   ]
+  },
+  {
+   "id": "1068",
+   "name": "Atlético Madrid",
+   "aliases": [
+    "Atlético",
+    "Atletico Madrid",
+    "Atletico de Madrid"
+   ]
+  },
+  {
+   "id": "1538",
+   "name": "Levante",
+   "aliases": [
+    "Levante UD"
+   ]
+  },
+  {
+   "id": "2922",
+   "name": "Getafe",
+   "aliases": [
+    "Getafe CF"
+   ]
+  },
+  {
+   "id": "3751",
+   "name": "Elche",
+   "aliases": [
+    "Elche CF"
+   ]
+  }
+ ]
+}

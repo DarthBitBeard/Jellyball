@@ -59,16 +59,18 @@ def _player_pages(watch_url: str) -> List[str]:
     return pages
 
 
+def _url_host(url: str) -> str:
+    """The URL's host in lower case; "" when it has none or can't be parsed."""
+    try:
+        return urllib.parse.urlsplit(url or "").hostname or ""
+    except ValueError:
+        return ""
+
+
 def _challenge_frame(page) -> bool:
     """A Cloudflare challenge (Turnstile) is loaded in one of the page's frames."""
     try:
-        # Compare the parsed hostname, not a substring: a hostile page could
-        # put the string anywhere in its URL (CodeQL flagged the substring
-        # check on PR #87).
-        return any(
-            urllib.parse.urlsplit(frame.url or "").hostname == "challenges.cloudflare.com"
-            for frame in page.frames
-        )
+        return any(_url_host(frame.url) == "challenges.cloudflare.com" for frame in page.frames)
     except Exception:
         return False
 

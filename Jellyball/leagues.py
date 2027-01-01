@@ -135,6 +135,45 @@ UCL = League(
     season_window=(7, 1, 6, 10),  # qualifying rounds through the final
     schedule_params=SOCCER_FIXTURES, name_suffix="Champions League",
 )
+# The other European top flights and the two other UEFA club competitions.
+# A club keeps one ESPN id in every competition, so its domestic league channel
+# carries the plain club name and the UEFA channels a suffix, like EPL and UCL.
+LALIGA = League(
+    key="laliga", espn_sport="soccer", espn_league="esp.1", game_duration=timedelta(hours=2.5),
+    group_title="LaLiga", logo_sport="soccer",
+    season_window=(8, 1, 5, 31),  # opening weekend through the final matchday
+    schedule_params=SOCCER_FIXTURES,
+)
+BUNDESLIGA = League(
+    key="bundesliga", espn_sport="soccer", espn_league="ger.1", game_duration=timedelta(hours=2.5),
+    group_title="Bundesliga", logo_sport="soccer",
+    season_window=(8, 1, 5, 31),  # opening weekend through the relegation play-off
+    schedule_params=SOCCER_FIXTURES,
+)
+SERIE_A = League(
+    key="seriea", espn_sport="soccer", espn_league="ita.1", game_duration=timedelta(hours=2.5),
+    group_title="Serie A", logo_sport="soccer",
+    season_window=(8, 1, 6, 5),  # opening weekend through any play-off in early June
+    schedule_params=SOCCER_FIXTURES,
+)
+LIGUE_1 = League(
+    key="ligue1", espn_sport="soccer", espn_league="fra.1", game_duration=timedelta(hours=2.5),
+    group_title="Ligue 1", logo_sport="soccer",
+    season_window=(8, 1, 5, 31),  # opening weekend through the relegation play-off
+    schedule_params=SOCCER_FIXTURES,
+)
+UEL = League(
+    key="uel", espn_sport="soccer", espn_league="uefa.europa", game_duration=timedelta(hours=2.5),
+    group_title="UEFA Europa League", logo_sport="soccer",
+    season_window=(7, 1, 5, 31),  # qualifying rounds through the final
+    schedule_params=SOCCER_FIXTURES, name_suffix="Europa League",
+)
+UECL = League(
+    key="uecl", espn_sport="soccer", espn_league="uefa.europa.conf", game_duration=timedelta(hours=2.5),
+    group_title="UEFA Conference League", logo_sport="soccer",
+    season_window=(7, 1, 5, 31),  # qualifying rounds through the final
+    schedule_params=SOCCER_FIXTURES, name_suffix="Conference League",
+)
 # ESPN still lists the CFL teams but stopped at the 2022 season (empty team
 # schedules, no logos), and has no PWHL league at all: both are seeded with
 # their teams only and searched throughout their season window.
@@ -149,7 +188,7 @@ PWHL = League(
     has_schedule=False,
 )
 
-OPTIONAL_LEAGUES: Tuple[League, ...] = (MLS, EPL, UCL, CFL, PWHL)
+OPTIONAL_LEAGUES: Tuple[League, ...] = (MLS, EPL, UCL, CFL, PWHL, LALIGA, BUNDESLIGA, SERIE_A, LIGUE_1, UEL, UECL)
 OPTIONAL_LEAGUES_BY_KEY: Dict[str, League] = {league.key: league for league in OPTIONAL_LEAGUES}
 
 # Opt-in group of always-live channels (sports_catalog.OPTIONAL_SPECIAL_CHANNELS).
