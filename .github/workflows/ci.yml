@@ -144,10 +144,19 @@ jobs:
         with:
           python-version: "3.12"
 
+      # Accepted until 2027-01-31: CVE-2026-137940 (Pillow up to 13.0.0) has no
+      # fixed release yet. It is a crash in ImageMath, which nothing here calls;
+      # Pillow only opens our own logo files. From that date the finding fails
+      # this job again. Remove the exception when Pillow is bumped to a fixed
+      # version; don't extend it without checking for one.
       - name: Audit dependencies
         run: |
           pip install pip-audit
-          pip-audit -r Jellyball/requirements.txt
+          accepted=()
+          if [[ $(date -u +%F) < 2027-01-31 ]]; then
+            accepted+=(--ignore-vuln CVE-2026-137940)
+          fi
+          pip-audit -r Jellyball/requirements.txt "${accepted[@]}"
 
   e2e:
     # Opt-in e2e tools (fake HLS origins + real ffmpeg). windows-latest matches
