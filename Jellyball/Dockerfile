@@ -17,13 +17,17 @@ ENV PYTHONUNBUFFERED=1 \
 
 WORKDIR /app
 
-# Install curl for container health checks and ffmpeg for Multi-View compositing.
+# Install curl for container health checks, ffmpeg for Multi-View compositing,
+# and libatomic1, which Playwright's bundled node driver links against: without
+# it the driver cannot start in the slim image and `playwright install` dies
+# before installing Chromium (seen with Playwright 1.65).
 # Note: Debian slim's ffmpeg has no NVENC/hardware-encoder support, so Multi-View
 # under Docker falls back to software encoding (set MULTIVIEW_HWACCEL=none) unless
 # a CUDA-enabled base image + nvidia-container-toolkit is set up separately.
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     ffmpeg \
+    libatomic1 \
     && rm -rf /var/lib/apt/lists/*
 
 # Install python dependencies
