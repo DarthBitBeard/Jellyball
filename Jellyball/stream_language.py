@@ -15,6 +15,11 @@ language-grouped playlist), otherwise from markers in its title ("Latino",
 told is treated as unknown: it ranks after the preferred languages but is
 never excluded, because most event streams carry no language marker at all.
 
+A channel can also be a foreign edition by definition ("beIN Sports 1 France"
+from the French catalog group). Its searches run inside channel_edition(), which
+puts the channel's own language ahead of the viewer's: adding the channel is
+asking for that language.
+
 Settings live in app_settings (dashboard Settings tab); STREAM_LANGUAGES and
 STREAM_LANGUAGE_MODE in .env set the defaults.
 """
@@ -22,7 +27,9 @@ STREAM_LANGUAGE_MODE in .env set the defaults.
 import os
 import re
 import time
-from typing import Any, Dict, Iterable, List, Optional, Sequence
+from contextlib import contextmanager
+from contextvars import ContextVar
+from typing import Any, Dict, Iterable, Iterator, List, Optional, Sequence, Tuple
 
 LANGUAGES: Dict[str, str] = {
     "eng": "English", "spa": "Spanish", "por": "Portuguese", "fra": "French",
@@ -141,9 +148,34 @@ def _load() -> None:
     _cache.update(languages=languages, mode=mode if mode in MODES else _DEFAULT_MODE, at=now)
 
 
+# (language, region) of the channel being searched, see channel_edition().
+_EDITION: ContextVar[Tuple[str, str]] = ContextVar("jellyball_channel_edition", default=("", ""))
+
+
+@contextmanager
+def channel_edition(language: str = "", region: str = "") -> Iterator[None]:
+    """Within this block, and the tasks and parse jobs started from it, the
+    channel being searched is itself a `language` edition: that language comes
+    first, and the country tag `region` ("canada") in a listing does not count
+    as a foreign feed. Without a language nothing changes."""
+    token = _EDITION.set((language, region))
+    try:
+        yield
+    finally:
+        _EDITION.reset(token)
+
+
+def in_channel_edition() -> bool:
+    """Whether the channel being searched is a national edition (channel_edition)."""
+    return bool(_EDITION.get()[0])
+
+
 def preferred_languages() -> List[str]:
+    """The viewer's languages in order, after the searched channel's own one."""
     _load()
-    return list(_cache["languages"])
+    languages = list(_cache["languages"])
+    own = _EDITION.get()[0]
+    return [own, *(code for code in languages if code != own)] if own else languages
 
 
 def language_mode() -> str:
@@ -219,5 +251,8 @@ def listing_allowed(text: str, non_english_fallback=None) -> bool:
     if code is not None:
         return code in prefs
     if prefs and prefs[0] == "eng" and non_english_fallback is not None:
+        region = _EDITION.get()[1]
+        if region:
+            text = re.sub(rf"\b{re.escape(region)}\b", " ", str(text or ""), flags=re.IGNORECASE)
         return not non_english_fallback(text)
     return True

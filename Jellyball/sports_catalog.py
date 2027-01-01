@@ -15,9 +15,11 @@ import unicodedata
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 from leagues import (
+    CANADA_SPORTS_GROUP_TITLE,
     COLLEGE_CATEGORIES,
     COLLEGE_LOGO_SPORT,
     COLLEGE_RECORD_CATEGORY,
+    FRANCE_SPORTS_GROUP_TITLE,
     LEAGUES,
     MLB,
     NBA,
@@ -25,6 +27,7 @@ from leagues import (
     NCAAM,
     NFL,
     NHL,
+    UK_SPORTS_GROUP_TITLE,
 )
 
 
@@ -67,6 +70,11 @@ class SpecialChannel:
     logo_url: str = ""
     tvg_id: str = ""
     group_title: str = "24/7 Sports"
+    # What stream_language.channel_edition needs for a channel that is a national
+    # edition by definition: its language, and the country tag providers add to
+    # its name when the language filter would take that tag for a foreign feed.
+    language: str = ""
+    region: str = ""
 
 
 # Latin letters NFKD does not decompose into a base letter plus a mark.
@@ -366,19 +374,43 @@ SPECIAL_CHANNELS: Tuple[SpecialChannel, ...] = (
 )
 
 
-_UK_TV_LOGOS_BASE = "https://raw.githubusercontent.com/tv-logo/tv-logos/main/countries/united-kingdom/"
+_COUNTRY_LOGOS_BASE = "https://raw.githubusercontent.com/tv-logo/tv-logos/main/countries/"
 
 
 def _uk_channel(key: str, name: str, search_terms: Tuple[str, ...], logo: str, tvg_id: str) -> SpecialChannel:
-    return SpecialChannel(f"uk_{key}", name, search_terms, _UK_TV_LOGOS_BASE + logo, tvg_id, "UK Sports Channels")
+    return SpecialChannel(
+        f"uk_{key}", name, search_terms, _COUNTRY_LOGOS_BASE + "united-kingdom/" + logo, tvg_id, UK_SPORTS_GROUP_TITLE,
+    )
 
 
-# Opt-in always-live UK channels (issue #46; leagues.UK_SPORTS_GROUP_KEY). Kept
-# out of SPECIAL_CHANNELS: they reach the catalog only when the group is turned
-# on, and catalog._special_channel_for finds them by catalog key only, never by
+def _ca_channel(key: str, name: str, search_terms: Tuple[str, ...], logo: str, tvg_id: str) -> SpecialChannel:
+    return SpecialChannel(
+        f"ca_{key}", name, search_terms, _COUNTRY_LOGOS_BASE + "canada/" + logo, tvg_id, CANADA_SPORTS_GROUP_TITLE,
+        language="eng", region="canada",
+    )
+
+
+def _fr_channel(key: str, name: str, search_terms: Tuple[str, ...], logo: str, tvg_id: str) -> SpecialChannel:
+    return SpecialChannel(
+        f"fr_{key}", name, search_terms, _COUNTRY_LOGOS_BASE + "france/" + logo, tvg_id, FRANCE_SPORTS_GROUP_TITLE,
+        language="fra",
+    )
+
+
+def _france_terms(name: str) -> Tuple[str, ...]:
+    """Terms for a brand that also runs in other countries ("beIN Sports 1" is
+    Arabic, Turkish and French): only names that say France."""
+    return tuple(f"{name} {tag}" for tag in ("france", "french", "fr"))
+
+
+# Opt-in always-live channels by country (leagues.OPTIONAL_CHANNEL_GROUPS): the
+# UK (issue #46), Canada (issue #74) and France (issue #80). Kept out of
+# SPECIAL_CHANNELS: they reach the catalog only when their group is turned on,
+# and catalog._special_channel_for finds them by catalog key only, never by
 # name, so an existing custom channel that happens to share a name keeps its
 # tvg-id and group. Every term names one exact channel ("sky sports football",
-# never a bare "sky sports"); scrapers._channel_term_matches keeps the US "TNT"
+# never a bare "sky sports", and never a bare "cbc", which is also an Egyptian
+# and an Azerbaijani channel); scrapers._channel_term_matches keeps the US "TNT"
 # channel off the numbered UK "TNT Sports 1-4" feeds.
 OPTIONAL_SPECIAL_CHANNELS: Tuple[SpecialChannel, ...] = (
     _uk_channel("sky_sports_main_event", "Sky Sports Main Event", ("sky sports main event",),
@@ -412,6 +444,37 @@ OPTIONAL_SPECIAL_CHANNELS: Tuple[SpecialChannel, ...] = (
                 "premier-sports-1-uk.png", "PremierSports1.uk"),
     _uk_channel("premier_sports_2", "Premier Sports 2", ("premier sports 2",),
                 "premier-sports-2-uk.png", "PremierSports2.uk"),
+    *(_ca_channel(f"tsn_{n}", f"TSN{n}", (f"tsn{n}", f"tsn {n}"), f"tsn-{n}-ca.png", f"TSN{n}.ca") for n in range(1, 6)),
+    _ca_channel("tsn_4k", "TSN 4K", ("tsn 4k", "tsn4k"), "tsn-4k-ca.png", "TSN4K.ca"),
+    _ca_channel("sportsnet_ontario", "Sportsnet Ontario", ("sportsnet ontario",),
+                "sportsnet-ontario-ca.png", "SportsnetOntario.ca"),
+    _ca_channel("sportsnet_east", "Sportsnet East", ("sportsnet east",), "sportsnet-east-ca.png", "SportsnetEast.ca"),
+    _ca_channel("sportsnet_west", "Sportsnet West", ("sportsnet west",), "sportsnet-west-ca.png", "SportsnetWest.ca"),
+    _ca_channel("sportsnet_pacific", "Sportsnet Pacific", ("sportsnet pacific",),
+                "sportsnet-pacific-ca.png", "SportsnetPacific.ca"),
+    _ca_channel("sportsnet_one", "Sportsnet One", ("sportsnet one", "sportsnetone", "sportsnet 1"),
+                "sportsnet-one-ca.png", "SportsnetOne.ca"),
+    _ca_channel("sportsnet_360", "Sportsnet 360", ("sportsnet 360", "sportsnet360"),
+                "sportsnet-360-ca.png", "Sportsnet360.ca"),
+    # CBC shows its sports (Hockey Night in Canada) on its main channel.
+    _ca_channel("cbc", "CBC Television", ("cbc television", "cbc sports", "cbc canada", "cbc ca", "cbc toronto"),
+                "cbc-ca.png", "CBCTelevision.ca"),
+    *(_fr_channel(f"bein_sports_{n}", f"beIN Sports {n} France", _france_terms(f"bein sports {n}"),
+                  f"bein-sports-{n}-french-fr.png", f"beINSports{n}.fr") for n in range(1, 4)),
+    *(_fr_channel(f"bein_sports_max_{n}", f"beIN Sports MAX {n} France", _france_terms(f"bein sports max {n}"),
+                  "bein-sports-fr.png", f"beINSportsMax{n}.fr") for n in range(4, 11)),
+    _fr_channel("canal_plus", "Canal+ France", _france_terms("canal+"), "canal-plus-fr.png", "CanalPlus.fr"),
+    _fr_channel("canal_plus_foot", "Canal+ Foot", ("canal+ foot",), "canal-plus-foot-fr.png", "CanalPlusFoot.fr"),
+    _fr_channel("canal_plus_sport", "Canal+ Sport France", _france_terms("canal+ sport"),
+                "canal-plus-sport-fr.png", "CanalPlusSport.fr"),
+    _fr_channel("canal_plus_sport_360", "Canal+ Sport 360", ("canal+ sport 360", "canal+ sport360", "canal+ 360"),
+                "canal-plus-sport-360-fr.png", "CanalPlusSport360.fr"),
+    _fr_channel("canal_plus_formula_1", "Canal+ Formula 1", ("canal+ formula 1", "canal+ formula1", "canal+ f1"),
+                "canal-plus-formula1-fr.png", "CanalPlusFormula1.fr"),
+    _fr_channel("rmc_sport_1", "RMC Sport 1", ("rmc sport 1",), "rmc-sport-1-fr.png", "RMCSport1.fr"),
+    *(_fr_channel(f"eurosport_{n}", f"Eurosport {n} France", _france_terms(f"eurosport {n}"),
+                  f"eurosport-{n}-fr.png", f"Eurosport{n}.fr") for n in (1, 2)),
+    _fr_channel("lequipe", "L'Equipe", ("l'equipe", "l'\u00e9quipe", "la chaine l'equipe"), "lequipe-fr.png", "LEquipe.fr"),
 )
 
 

@@ -191,14 +191,24 @@ PWHL = League(
 OPTIONAL_LEAGUES: Tuple[League, ...] = (MLS, EPL, UCL, CFL, PWHL, LALIGA, BUNDESLIGA, SERIE_A, LIGUE_1, UEL, UECL)
 OPTIONAL_LEAGUES_BY_KEY: Dict[str, League] = {league.key: league for league in OPTIONAL_LEAGUES}
 
-# Opt-in group of always-live channels (sports_catalog.OPTIONAL_SPECIAL_CHANNELS).
+# Opt-in groups of always-live channels (sports_catalog.OPTIONAL_SPECIAL_CHANNELS,
+# whose group_title says which one a channel is in).
 UK_SPORTS_GROUP_KEY = "uk_sports"
 UK_SPORTS_GROUP_TITLE = "UK Sports Channels"
+CANADA_SPORTS_GROUP_KEY = "canada_sports"
+CANADA_SPORTS_GROUP_TITLE = "Canadian Sports Channels"
+FRANCE_SPORTS_GROUP_KEY = "france_sports"
+FRANCE_SPORTS_GROUP_TITLE = "French Sports Channels"
+OPTIONAL_CHANNEL_GROUPS: Tuple[Tuple[str, str], ...] = (
+    (UK_SPORTS_GROUP_KEY, UK_SPORTS_GROUP_TITLE),
+    (CANADA_SPORTS_GROUP_KEY, CANADA_SPORTS_GROUP_TITLE),
+    (FRANCE_SPORTS_GROUP_KEY, FRANCE_SPORTS_GROUP_TITLE),
+)
 
 # Every opt-in catalog group, in catalog order: (key, dashboard/M3U group title).
 OPTIONAL_CATALOG_GROUPS: Tuple[Tuple[str, str], ...] = (
     *((league.key, league.group_title) for league in OPTIONAL_LEAGUES),
-    (UK_SPORTS_GROUP_KEY, UK_SPORTS_GROUP_TITLE),
+    *OPTIONAL_CHANNEL_GROUPS,
 )
 OPTIONAL_GROUP_KEYS: Tuple[str, ...] = tuple(key for key, _ in OPTIONAL_CATALOG_GROUPS)
 # Settings row holding the enabled opt-in groups, comma separated ("" = none).

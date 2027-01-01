@@ -650,6 +650,7 @@ _DISALLOWED_CHANNEL_SUBSTRINGS = {
     "nbc": ("sports", "news", "universo", "comedy", "vault", "lx", "home"),
     "abc": ("news", "entertains", "kids"),
     "espn": ("deportes",),
+    "l'equipe": ("live1", "live2"),  # its web-only extra feeds
 }
 
 

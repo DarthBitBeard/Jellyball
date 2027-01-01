@@ -20,6 +20,7 @@ from db import log_metric_event_async, update_team_meta_async
 import scrapers
 from scrapers import master_scrape
 from catalog import (
+    channel_edition,
     fetch_espn_team_schedule,
     is_in_season,
     is_stream_window_active,
@@ -36,6 +37,7 @@ from multiview import _MULTIVIEW_PROCESSES
 from network_safety import bounded_float, bounded_int
 from stream_extractor import verify_stream_live
 import network_games
+import stream_language
 from espn_schedule import scheduled_event_name
 from sports_matcher import REQUIRED_TEAMS, get_team_search_terms
 
@@ -405,13 +407,14 @@ async def _trigger_scrape_unlocked(team_id: str, force: bool = False):
     if game is not None:
         new_candidates = await _scrape_network_game(team_id, current, game, query, team_name)
     else:
-        new_candidates = await master_scrape(
-            query,
-            team_name=team_name,
-            team_id=team_id,
-            search_terms=current.get("search_terms") or None,
-            always_live=always_live,
-        )
+        with stream_language.channel_edition(*channel_edition(current)):
+            new_candidates = await master_scrape(
+                query,
+                team_name=team_name,
+                team_id=team_id,
+                search_terms=current.get("search_terms") or None,
+                always_live=always_live,
+            )
     current = stream_state.get(team_id)
     if current is None:
         return
@@ -828,14 +831,15 @@ async def emergency_rescrape(team_id: str) -> None:
             LOGGER.info("Emergency rescrape found streams early team=%s count=%d", team_id, len(streams))
 
     try:
-        candidates = await master_scrape(
-            data["query"],
-            team_name=data.get("name", team_id),
-            team_id=team_id,
-            search_terms=data.get("search_terms") or None,
-            always_live=bool(data.get("always_live")),
-            on_partial=_install_partial,
-        )
+        with stream_language.channel_edition(*channel_edition(data)):
+            candidates = await master_scrape(
+                data["query"],
+                team_name=data.get("name", team_id),
+                team_id=team_id,
+                search_terms=data.get("search_terms") or None,
+                always_live=bool(data.get("always_live")),
+                on_partial=_install_partial,
+            )
         async with _team_state_lock(team_id):
             current = stream_state.get(team_id)
             if current is not None:
