@@ -448,7 +448,9 @@ def _build_multiview_ffmpeg_args(
             "-reconnect_on_network_error", "1",
             "-reconnect_delay_max", "5",
             "-rw_timeout", "15000000",
-            "-thread_queue_size", "1024",
+            # No -thread_queue_size here: ffmpeg 9.1 treats it as a muxer
+            # option and rejects it on an input, which killed Multi-View
+            # outright. It only sized the input packet queue.
             "-i", _multiview_input_url(source_id),
         ]
 
