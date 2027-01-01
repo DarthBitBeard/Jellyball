@@ -332,10 +332,7 @@ async def dashboard(request: Request, tab: str = "channels", status: str = "", a
         "catalog_entries_count": len(catalog_entries),
         "active_catalog_count": len(active_catalog_keys),
         "catalog_groups": catalog_groups,
-        "optional_catalog_groups": [
-            {"key": key, "label": label, "enabled": key in catalog.ENABLED_OPTIONAL_GROUPS}
-            for key, label in OPTIONAL_CATALOG_GROUPS
-        ],
+        "optional_catalog_groups": catalog.optional_group_choices(),
         "favorites": favorites_channels,
         "others": other_channels,
         "multiview": multiview,

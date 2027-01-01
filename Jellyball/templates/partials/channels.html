@@ -89,10 +89,10 @@
             <p class="hint-text">Show these in the catalog below. Turning a group off only hides it here; channels you already enabled from it keep running until you disable them. CFL and PWHL have no schedule source, so their channels keep searching throughout their season.</p>
             <div class="catalog-grid">
                 {% for group in optional_catalog_groups %}
-                <div class="catalog-item">
+                <div class="catalog-item" data-catalog-name="{{ group.filter_text }}">
                     <label class="catalog-toggle">
                         <input type="checkbox" name="groups" value="{{ group.key }}" {{ 'checked' if group.enabled else '' }} aria-label="Show {{ group.label }} in the catalog">
-                        <span class="catalog-name">{{ group.label }}</span>
+                        <span class="catalog-name">{{ group.label }}{% if group.channels %}<span class="hint-text catalog-group-channels">{{ group.channels | join(", ") }}</span>{% endif %}</span>
                     </label>
                 </div>
                 {% endfor %}

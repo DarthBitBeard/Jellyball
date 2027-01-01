@@ -8,7 +8,7 @@ import os
 import re
 import time
 from datetime import date, datetime, timedelta, timezone
-from typing import Dict, Iterable, List, Optional, Tuple
+from typing import Dict, Iterable, List, Mapping, Optional, Tuple
 
 import httpx
 
@@ -18,9 +18,10 @@ from leagues import (
     CATALOG_CATEGORIES,
     COLLEGE_CATEGORIES,
     LEAGUES,
+    OPTIONAL_CATALOG_GROUPS,
+    OPTIONAL_CHANNEL_GROUPS,
     OPTIONAL_LEAGUES,
     OPTIONAL_LEAGUES_BY_KEY,
-    UK_SPORTS_GROUP_KEY,
     parse_optional_groups,
 )
 from network_safety import bounded_float, safe_get
@@ -271,7 +272,7 @@ _OPTIONAL_SEASON_WINDOWS = {
 }
 
 
-def _special_channel_for(data: dict):
+def _special_channel_for(data: Mapping[str, object]):
     catalog_key = str(data.get("catalog_key") or "")
     if catalog_key.startswith("special:"):
         channel = _SPECIAL_CHANNELS_BY_KEY.get(catalog_key.removeprefix("special:"))
@@ -282,6 +283,13 @@ def _special_channel_for(data: dict):
         if channel:
             return channel
     return None
+
+
+def channel_edition(data: Mapping[str, object]) -> Tuple[str, str]:
+    """(language, region) of a channel that is a national edition by definition,
+    for stream_language.channel_edition; ("", "") for every other channel."""
+    channel = _special_channel_for(data)
+    return (channel.language, channel.region) if channel else ("", "")
 
 
 def _channel_is_always_live(data: dict) -> bool:
@@ -379,9 +387,29 @@ def _optional_team_catalog_entry(category: str, record: TeamSlug) -> dict:
     return entry
 
 
+_OPTIONAL_CHANNEL_GROUP_KEYS = {title: key for key, title in OPTIONAL_CHANNEL_GROUPS}
+
+
+def optional_group_choices() -> List[dict]:
+    """Every opt-in group for the dashboard's list, with the channels in it (none
+    for a league) and the text the catalog filter searches, so that a channel can
+    be found while its group is still off."""
+    choices = []
+    for key, label in OPTIONAL_CATALOG_GROUPS:
+        channels = [c for c in OPTIONAL_SPECIAL_CHANNELS if _OPTIONAL_CHANNEL_GROUP_KEYS[c.group_title] == key]
+        choices.append({
+            "key": key,
+            "label": label,
+            "enabled": key in ENABLED_OPTIONAL_GROUPS,
+            "channels": [c.name for c in channels],
+            "filter_text": ", ".join([label, *(text for c in channels for text in (c.name, *c.search_terms))]),
+        })
+    return choices
+
+
 def _optional_special_catalog_entry(channel) -> dict:
     entry = _special_catalog_entry(channel)
-    entry["catalog_group"] = UK_SPORTS_GROUP_KEY
+    entry["catalog_group"] = _OPTIONAL_CHANNEL_GROUP_KEYS[channel.group_title]
     return entry
 
 
@@ -405,8 +433,10 @@ def _optional_catalog_entries(groups: Iterable[str]) -> List[dict]:
     for league in OPTIONAL_LEAGUES:
         if league.key in enabled:
             entries.extend(_optional_team_catalog_entry(league.key, record) for record in optional_records(league.key))
-    if UK_SPORTS_GROUP_KEY in enabled:
-        entries.extend(_optional_special_catalog_entry(channel) for channel in OPTIONAL_SPECIAL_CHANNELS)
+    entries.extend(
+        _optional_special_catalog_entry(channel) for channel in OPTIONAL_SPECIAL_CHANNELS
+        if _OPTIONAL_CHANNEL_GROUP_KEYS[channel.group_title] in enabled
+    )
     return entries
 
 

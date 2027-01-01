@@ -83,8 +83,10 @@ class TheTVAppScraper(HtmlAggregatorProvider):
                     score = 120
                     break
 
-            # Fallback to standard team matcher if direct string isn't found
-            if not matched:
+            # Fallback to standard team matcher if direct string isn't found. Not
+            # for a national edition ("canal+ france"): the country alone would
+            # match that country's team.
+            if not matched and not stream_language.in_channel_edition():
                 matched, score, _ = match_team(search_terms, text, href=href)
 
             if matched and stream_language.listing_allowed(text, _is_non_english_channel):

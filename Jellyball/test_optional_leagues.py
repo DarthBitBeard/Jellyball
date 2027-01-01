@@ -16,6 +16,7 @@ from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 import httpx
+from bs4 import BeautifulSoup
 
 import catalog
 import db
@@ -41,6 +42,7 @@ from leagues import (
 from sports_catalog import OPTIONAL_SPECIAL_CHANNELS, SPECIAL_CHANNELS, STATIC_TEAM_RECORDS
 from sports_matcher import get_team_search_terms, match_team
 
+UK_CHANNELS = [channel for channel in OPTIONAL_SPECIAL_CHANNELS if channel.key.startswith("uk_")]
 SEED_DIR = Path(__file__).resolve().parent / "league_seeds"
 OPTIONAL_KEYS = {league.key for league in OPTIONAL_LEAGUES}
 
@@ -61,7 +63,7 @@ class RegistryTests(unittest.TestCase):
         self.assertEqual(keys, ["mls", "epl", "ucl", "cfl", "pwhl", "laliga", "bundesliga", "seriea", "ligue1", "uel", "uecl"])
         self.assertFalse(set(keys) & set(LEAGUES_BY_KEY))
         self.assertFalse(set(keys) & set(CATALOG_CATEGORIES))
-        self.assertEqual(OPTIONAL_GROUP_KEYS, (*keys, UK_SPORTS_GROUP_KEY))
+        self.assertEqual(OPTIONAL_GROUP_KEYS, (*keys, UK_SPORTS_GROUP_KEY, "canada_sports", "france_sports"))
 
     def test_parse_optional_groups_drops_unknown_and_orders(self):
         self.assertEqual(parse_optional_groups(" PWHL, nope ,epl,epl"), ("epl", "pwhl"))
@@ -201,9 +203,9 @@ class CatalogTests(unittest.TestCase):
 class UkChannelTests(unittest.TestCase):
     def test_ids_and_names_are_unique_and_follow_the_conventions(self):
         us = {c.key for c in SPECIAL_CHANNELS} | {c.tvg_id for c in SPECIAL_CHANNELS} | {c.name for c in SPECIAL_CHANNELS}
-        uk = list(OPTIONAL_SPECIAL_CHANNELS)
+        uk = UK_CHANNELS
         for field in ("key", "tvg_id", "name"):
-            values = [getattr(c, field) for c in uk]
+            values = [getattr(c, field) for c in OPTIONAL_SPECIAL_CHANNELS]
             self.assertEqual(len(values), len(set(values)), field)
             self.assertFalse(set(values) & us, field)
         for channel in uk:
@@ -217,7 +219,7 @@ class UkChannelTests(unittest.TestCase):
 
     def test_entries_are_always_live_special_channels_in_their_own_group(self):
         entries = [e for e in _entries((UK_SPORTS_GROUP_KEY,)) if e.get("catalog_group") == UK_SPORTS_GROUP_KEY]
-        self.assertEqual(len(entries), len(OPTIONAL_SPECIAL_CHANNELS))
+        self.assertEqual(len(entries), len(UK_CHANNELS))
         for entry in entries:
             self.assertTrue(entry["always_live"])
             self.assertEqual(entry["content_type"], "channel")
@@ -425,6 +427,21 @@ class DashboardTests(unittest.TestCase):
 
         self._call("POST", "/catalog/optional-groups", data={})
         self.assertEqual(get_setting(OPTIONAL_GROUPS_SETTING, ""), "")
+
+    def test_a_group_that_is_off_says_what_is_in_it_and_is_found_by_the_filter(self):
+        # Issue #79 asked for an F1 channel that the UK group already had:
+        # nothing on the page mentioned it until the group was turned on.
+        page = BeautifulSoup(self._call("GET", "/").text, "html.parser")
+        items = {
+            item.find("input")["value"]: item for item in page.select("#optional-catalog-groups .catalog-item")
+        }
+        self.assertEqual(list(items), list(OPTIONAL_GROUP_KEYS))
+        uk = items[UK_SPORTS_GROUP_KEY]
+        self.assertIn("Sky Sports F1", uk.select_one(".catalog-group-channels").get_text())
+        for query in ("f1", "formula 1", "uk sports channels"):  # dashboard.js filterCatalog
+            self.assertIn(query, uk["data-catalog-name"].lower())
+        self.assertIsNone(items["epl"].select_one(".catalog-group-channels"))  # a league has teams, not channels
+        self.assertEqual(items["epl"]["data-catalog-name"], "English Premier League")
 
 
 if __name__ == "__main__":

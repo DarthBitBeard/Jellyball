@@ -63,6 +63,7 @@ def _rescrape_always_live_channels() -> None:
     """Apply a new language choice now: re-sort (and in "only" mode prune) every
     channel's existing candidates, and re-search the 24/7 channels rather than
     waiting for their next scheduled refresh."""
+    from catalog import channel_edition
     from config import LOGGER
     from failover import trigger_scrape
     from state import _spawn_background_task, stream_state
@@ -71,7 +72,8 @@ def _rescrape_always_live_channels() -> None:
     for team_id, data in list(stream_state.items()):
         if data.get("type") == "multiview":
             continue
-        dropped += stream_language.apply_to_channel(data)
+        with stream_language.channel_edition(*channel_edition(data)):
+            dropped += stream_language.apply_to_channel(data)
         if data.get("always_live"):
             _spawn_background_task(trigger_scrape(team_id, force=True), f"language rescrape {team_id}")
     LOGGER.info(
