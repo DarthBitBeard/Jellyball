@@ -5,6 +5,60 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/
 
 ## [Unreleased]
 
+## [3.3.0] - 2027-01-02
+
+This is the first release since 3.2.1. It also brings the 3.2.2 fix, which was
+never published on its own: a provider's web page is no longer mistaken for a
+stream, so a channel does not cycle through dead candidates showing No Signal.
+
+### Added
+
+- Bulk Team Management has a Rescrape button that re-searches every selected
+  channel at once, the same as pressing Rescrape on each card.
+- Opt-in "Canadian Sports Channels" (issue #74: TSN1-5, TSN 4K, Sportsnet
+  Ontario, East, West, Pacific, One and 360, CBC Television) and "French Sports
+  Channels" (issue #80: beIN Sports 1-3 and MAX 4-10 France, Canal+, Canal+ Foot,
+  Sport, Sport 360 and Formula 1, RMC Sport 1, Eurosport 1-2 France, L'Equipe)
+  under "More leagues & channel groups". A channel in these groups looks for its
+  own language first, whatever the Stream Language setting says, so a French
+  channel works with the default English setting. Nothing changes until a group is
+  turned on.
+- More opt-in soccer leagues under "More leagues & channel groups": LaLiga,
+  Bundesliga, Serie A, Ligue 1, UEFA Europa League and UEFA Conference League.
+  Like the Premier League and Champions League, their teams are bundled with
+  Jellyball under ESPN team ids and game times come from ESPN fixtures; a club
+  in a UEFA competition gets its own channel there, for example "Real Madrid"
+  and "Real Madrid (Champions League)". Nothing changes until a league is turned on.
+- Team channels' guide entries name the game ESPN lists, for example "Sacramento
+  Kings at Miami Heat" instead of "Miami Heat Scheduled Event", and the game is
+  categorised as Sports so Jellyfin clients list it with the other sports
+  programmes. The standby block before the game says which game is next. Teams
+  without a name from ESPN keep the old titles.
+
+### Fixed
+
+- DaddyLive finds streams again. Since December 2026 its default player (and
+  the "hub" and "watch" players) answer the playlist only after a Cloudflare
+  Turnstile check; Jellyball now tries the watch page's Player 4 first, which
+  embeds another host's player without one, and the default player after it
+  (`DADDYLIVE_PLAYERS`, default `player,stream`).
+- The Docker image builds again with Playwright 1.65 and newer. Its bundled
+  node driver needs `libatomic.so.1`, which the slim base image does not
+  carry, so `libatomic1` is now installed alongside curl and ffmpeg.
+- The Sports Catalog's list of opt-in groups now names the channels in each group,
+  and the catalog filter finds them while the group is still off: typing "F1"
+  leads to Sky Sports F1 in "UK Sports Channels", which was there but nothing said
+  so (issue #79).
+- New channels and games no longer stay empty in Jellyfin's guide for up to a
+  day. Jellyfin keeps the downloaded XMLTV file for an hour and a guide refresh
+  inside that hour re-reads the old file, so after each refresh Jellyball now
+  refreshes once more when that hour is over (`JELLYFIN_XMLTV_FOLLOW_UP_SECONDS`,
+  default 3720, `0` turns it off).
+- Multi-View works again with ffmpeg 9.1, which rejects the
+  `-thread_queue_size` input option the multiview command used to pass and
+  killed the run before it produced segments. The option is gone; it only
+  sized the input packet queue.
+
 ## [3.2.2] - 2026-11-07
 
 ### Fixed

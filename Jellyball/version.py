@@ -1,3 +1,3 @@
 """Single source of the Jellyball version (app, exe VERSIONINFO, installer)."""
 
-__version__ = "3.2.2"
+__version__ = "3.3.0"
